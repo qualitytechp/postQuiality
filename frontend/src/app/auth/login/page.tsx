@@ -20,6 +20,7 @@ type BusinessTypeKey = keyof AppConfig['Messages']['businessType'];
 
 const BUSINESS_TYPE_LEAF_KEYS: Record<string, BusinessTypeKey> = {
   restaurant: 'restaurant',
+  supermarket: 'supermarket',
 };
 
 function LoginContent() {

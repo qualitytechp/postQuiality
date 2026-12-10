@@ -4,12 +4,34 @@ import { getDatabase, now, withTxn } from '../db';
 import { requireRole } from '../middleware/security';
 import { ROLE_ACCESS } from '../../shared/role-permissions';
 import { checkPinRateLimit } from './orders';
-import { createRefund, getTenantCurrency, RefundRequest } from '../services/refund';
+import { createRefund, getTenantCurrency, RefundItemRequest, RefundRequest } from '../services/refund';
 import { getCurrencyFractionDigits, getCurrencyMinorUnitFactor } from '../countries';
 
 const router = Router();
 const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 const MAX_REASON_LENGTH = 500;
+const MAX_REFUND_ITEMS = 200;
+
+function parseRefundItems(raw: unknown): RefundItemRequest[] | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_REFUND_ITEMS) {
+    throw Object.assign(new Error(`items must be a list of 1 to ${MAX_REFUND_ITEMS} lines`), { statusCode: 400 });
+  }
+  return raw.map((entry: any) => {
+    const orderItemId = Number(entry?.order_item_id);
+    if (!Number.isSafeInteger(orderItemId)) {
+      throw Object.assign(new Error('items[].order_item_id must be an integer'), { statusCode: 400 });
+    }
+    const quantity = entry.quantity === undefined || entry.quantity === null ? null : Number(entry.quantity);
+    if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) {
+      throw Object.assign(new Error('items[].quantity must be greater than zero'), { statusCode: 400 });
+    }
+    if (entry.restock !== undefined && typeof entry.restock !== 'boolean') {
+      throw Object.assign(new Error('items[].restock must be true or false'), { statusCode: 400 });
+    }
+    return { orderItemId, quantity, restock: entry.restock === true };
+  });
+}
 
 function refundIdempotencyKey(req: Request): string | null {
   const supplied = req.get('Idempotency-Key')?.trim();
@@ -24,6 +46,7 @@ function refundRequestHash(billId: string, body: any): string {
   return createHash('sha256').update(JSON.stringify({
     billId,
     order_item_id: body.order_item_id ?? null,
+    items: body.items ?? null,
     amount: body.amount ?? null,
     method: body.method ?? null,
     reason: body.reason ?? null,
@@ -62,13 +85,17 @@ router.post('/', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: R
     if (orderItemId !== null && !Number.isSafeInteger(orderItemId)) {
       return res.status(400).json({ error: 'order_item_id must be an integer' });
     }
+    const items = parseRefundItems(body.items);
+    if (items && orderItemId !== null) {
+      return res.status(400).json({ error: 'Send either order_item_id or items, not both' });
+    }
     const db = getDatabase();
     const currency = getTenantCurrency(db);
     let amountCents: number | undefined;
     if (body.amount !== undefined && body.amount !== null) {
       amountCents = refundAmountMinorUnits(body.amount, currency);
-    } else if (orderItemId === null) {
-      return res.status(400).json({ error: 'amount is required unless order_item_id is given' });
+    } else if (orderItemId === null && !items) {
+      return res.status(400).json({ error: 'amount is required unless order_item_id or items are given' });
     }
     if (typeof body.reason === 'string' && body.reason.length > MAX_REASON_LENGTH) {
       return res.status(400).json({ error: 'reason is too long' });
@@ -83,6 +110,7 @@ router.post('/', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: R
     const refundRequest: RefundRequest = {
       billId,
       orderItemId,
+      items,
       amountCents,
       method: body.method,
       reason: body.reason ?? null,

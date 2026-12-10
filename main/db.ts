@@ -368,7 +368,7 @@ export function getDbPath(): string {
   return path.join(userDataPath, 'flo.db');
 }
 
-function getBackupDir(): string {
+export function getBackupDir(): string {
   const userDataPath = app.getPath('userData');
   return path.join(userDataPath, 'backups');
 }
@@ -1183,7 +1183,7 @@ export function listBackups(): { fileName: string; path: string; sizeBytes: numb
         path: fullPath,
         sizeBytes: stat.size,
         createdAt: stat.mtime.toISOString(),
-        kind: (fileName.includes('-pre-v') ? 'auto' : 'manual') as 'manual' | 'auto',
+        kind: (fileName.includes('-pre-v') || fileName.startsWith('flo-backup-auto-') ? 'auto' : 'manual') as 'manual' | 'auto',
         schemaVersion: readBackupSchemaVersion(fullPath),
       };
     })
@@ -4578,6 +4578,18 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
           (name, kind, canonical_method, opening_balance_cents, opening_as_of, sort_order)
         VALUES ('Bancos', 'bank', 'card', 0, '1970-01-01', 1)
       `).run();
+    },
+  },
+  {
+    version: 95,
+    name: 'add_refund_quantity',
+    up: () => {
+      // How many units of the line this refund returned, so a line can be
+      // refunded in parts (2 of 3 bottles). Older item refunds stay NULL and
+      // always covered the whole line, which status = 'refunded' still records.
+      if (!getColumns(db, 'refunds').includes('quantity')) {
+        db.exec(`ALTER TABLE refunds ADD COLUMN quantity REAL CHECK (quantity IS NULL OR quantity > 0)`);
+      }
     },
   },
 ];

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { BRAND, CLOUD_SERVICES_ENABLED } from '@shared/brand';
-import { SETUP_FEATURES, defaultSetupFeatures, type SetupFeatureChoices, type SetupFeatureKey } from '@shared/setup-features';
+import { defaultSetupFeatures, setupFeaturesFor, type BusinessType, type SetupFeatureChoices, type SetupFeatureKey } from '@shared/setup-features';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { usePosSettingsStore } from '@/store/pos-settings';
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowLeft, ArrowRight, Check, Cloud, Database, KeyRound, Search, Sparkles, UtensilsCrossed, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Cloud, Database, KeyRound, Search, ShoppingBasket, Sparkles, UtensilsCrossed, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { COUNTRIES, getCountryByCode, getLocalizedCountryName, countryMatchesQuery, sortCountriesByLocalizedName, type Country } from '@/lib/countries';
 import { TimeZoneSelect } from '@/components/TimeZoneSelect';
@@ -19,6 +19,12 @@ import { LANGUAGES, getBrowserLanguage, type Language } from '@/lib/i18n';
 
 type SetupProfile = 'empty' | 'express' | 'demo';
 type ServiceModel = 'qsr' | 'finedine';
+type WizardStep = 'language' | 'pin' | 'owner' | 'business' | 'data' | 'cloud' | 'service' | 'features';
+
+const BUSINESS_TYPE_CARDS = [
+  { value: 'restaurant', icon: UtensilsCrossed, desc: 'restaurantDesc' },
+  { value: 'supermarket', icon: ShoppingBasket, desc: 'supermarketDesc' },
+] as const satisfies ReadonlyArray<{ value: BusinessType; icon: typeof UtensilsCrossed; desc: string }>;
 
 const SETUP_PROFILES: Array<{ value: SetupProfile; badge?: 'express' | null }> = [
   { value: 'empty' },
@@ -62,7 +68,9 @@ function LegalLink({ path, label }: { path: string; label: string }) {
     </a>
   );
 }
-const SETUP_FEATURE_LABELS: Record<SetupFeatureKey, { label: string; hint: string }> = {
+type SettingsKey = keyof AppConfig['Messages']['settings'];
+
+const SETUP_FEATURE_LABELS = {
   cash_session_required: { label: 'cashSessionRequired', hint: 'cashSessionRequiredHint' },
   receivables_enabled: { label: 'enableReceivables', hint: 'enableReceivablesHint' },
   purchases_enabled: { label: 'enablePurchases', hint: 'enablePurchasesHint' },
@@ -71,7 +79,7 @@ const SETUP_FEATURE_LABELS: Record<SetupFeatureKey, { label: string; hint: strin
   kds_enabled: { label: 'kdsEnabledToggle', hint: 'kdsEnabledToggleHint' },
   kot_printing_enabled: { label: 'kotPrintingEnabledToggle', hint: 'kotPrintingEnabledToggleHint' },
   server_app_enabled: { label: 'serverApp', hint: 'serverAppEnabledHint' },
-};
+} as const satisfies Record<SetupFeatureKey, { label: SettingsKey; hint: SettingsKey }>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SUSPECT_EMAIL_TLDS = new Set(['example', 'invalid', 'lcaol', 'local', 'localhost', 'test']);
@@ -90,7 +98,7 @@ function hasSuspectEmailDomain(email: string): boolean {
 
 export default function SetupPage() {
   const { logout } = useAuthStore();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<WizardStep>('language');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -98,7 +106,24 @@ export default function SetupPage() {
   const [showConfirmMasterPin, setShowConfirmMasterPin] = useState(false);
   const [profile, setProfile] = useState<SetupProfile>('express');
   const [serviceModel, setServiceModel] = useState<ServiceModel>('qsr');
+  const [businessType, setBusinessType] = useState<BusinessType>('restaurant');
+  const isSupermarket = businessType === 'supermarket';
   const [features, setFeatures] = useState<SetupFeatureChoices>(() => defaultSetupFeatures());
+  // A supermarket skips the restaurant seed data and the service model choice.
+  const wizardSteps: WizardStep[] = [
+    'language', 'pin', 'owner', 'business',
+    ...(isSupermarket ? [] : ['data' as const]),
+    ...(CLOUD_SERVICES_ENABLED ? ['cloud' as const] : []),
+    ...(isSupermarket ? [] : ['service' as const]),
+    'features',
+  ];
+  const stepIndex = wizardSteps.indexOf(step);
+  const goNext = () => setStep(wizardSteps[stepIndex + 1]);
+  const goBack = () => setStep(wizardSteps[stepIndex - 1]);
+  const chooseBusinessType = (value: BusinessType) => {
+    setBusinessType(value);
+    setFeatures(defaultSetupFeatures(value));
+  };
   // Wizard language follows shared store to update translations immediately.
   const language = usePosSettingsStore((s) => s.language);
   const setStoreLanguage = usePosSettingsStore((s) => s.setLanguage);
@@ -143,6 +168,7 @@ export default function SetupPage() {
   const passwordMeetsRequirements = form.password.length === 0 || isPasswordValid(form.password);
   const t = useTranslations('setup');
   const tSettings = useTranslations('settings');
+  const tBusinessType = useTranslations('businessType');
   const locale = useLocale();
 
   useEffect(() => {
@@ -211,18 +237,18 @@ export default function SetupPage() {
 
   const handleOwnerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateOwner()) setStep(4);
+    if (validateOwner()) goNext();
   };
 
   const handleCompleteSetup = async () => {
     if (loading) return;
     if (!validateOwner()) {
-      setStep(3);
+      setStep('owner');
       return;
     }
     if (masterPinAvailable && !masterPinValid) {
       toast.error(t('masterPinRequired'));
-      setStep(2);
+      setStep('pin');
       return;
     }
 
@@ -233,12 +259,12 @@ export default function SetupPage() {
           && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname);
         if (parsed.protocol !== 'https:' && !localHttp) {
           toast.error(t('cloudUrlHttpsRequired'));
-          setStep(5);
+          setStep('cloud');
           return;
         }
       } catch {
         toast.error(t('cloudUrlInvalid'));
-        setStep(5);
+        setStep('cloud');
         return;
       }
     }
@@ -258,10 +284,10 @@ export default function SetupPage() {
         name: form.name,
         email: form.email,
         password: form.password,
-        business_type: 'restaurant',
+        business_type: businessType,
         business_name: form.business_name || undefined,
-        setup_profile: profile,
-        service_model: serviceModel,
+        setup_profile: isSupermarket ? 'empty' : profile,
+        service_model: isSupermarket ? 'qsr' : serviceModel,
         terms_accepted: termsAccepted,
         master_pin: masterPinAvailable ? masterPin : undefined,
         cloud_sync_enabled: true,
@@ -289,11 +315,11 @@ export default function SetupPage() {
         </div>
 
         <div className="flex justify-center gap-2 mb-8">
-          {[1, 2, 3, 4, 5, 6, 7].map((s) => (
+          {wizardSteps.map((s, i) => (
             <div
               key={s}
               className={`w-3 h-3 rounded-full transition-colors ${
-                s === step ? 'bg-primary' : s < step ? 'bg-primary/50' : 'bg-muted'
+                i === stepIndex ? 'bg-primary' : i < stepIndex ? 'bg-primary/50' : 'bg-muted'
               }`}
             />
           ))}
@@ -301,7 +327,7 @@ export default function SetupPage() {
 
         <Card>
           <CardContent className="pt-6">
-            {step === 1 && (
+            {step === 'language' && (
               <div className="space-y-6">
                 <div className="text-center">
                   <h2 className="text-xl font-semibold mb-2">{t('chooseLanguage')}</h2>
@@ -395,16 +421,16 @@ export default function SetupPage() {
                   <p className="text-xs text-muted-foreground">{t('timezoneHint')}</p>
                 </div>
 
-                <Button onClick={() => setStep(2)} className="w-full" size="lg">
+                <Button onClick={goNext} className="w-full" size="lg">
                   {t('continue')} <ArrowRight className="w-4 h-4 ms-2 rtl-flip" />
                 </Button>
               </div>
             )}
 
-            {step === 2 && (
+            {step === 'pin' && (
               <div className="space-y-6">
                 <button
-                  onClick={() => setStep(1)}
+                  onClick={goBack}
                   className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
@@ -481,7 +507,7 @@ export default function SetupPage() {
                 )}
 
                 <Button
-                  onClick={() => setStep(3)}
+                  onClick={goNext}
                   disabled={masterPinAvailable === true && !masterPinValid}
                   className="w-full"
                   size="lg"
@@ -491,10 +517,10 @@ export default function SetupPage() {
               </div>
             )}
 
-            {step === 3 && (
+            {step === 'owner' && (
               <div className="space-y-6">
                 <button
-                  onClick={() => setStep(2)}
+                  onClick={goBack}
                   className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
@@ -657,10 +683,54 @@ export default function SetupPage() {
               </div>
             )}
 
-            {step === 4 && (
+            {step === 'business' && (
               <div className="space-y-6">
                 <button
-                  onClick={() => setStep(3)}
+                  onClick={goBack}
+                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
+                </button>
+
+                <div className="text-center">
+                  <h2 className="text-xl font-semibold mb-2">{t('businessTypeTitle')}</h2>
+                  <p className="text-muted-foreground text-sm">{t('businessTypeSubtitle')}</p>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  {BUSINESS_TYPE_CARDS.map(({ value, icon: Icon, desc }) => {
+                    const selected = businessType === value;
+                    return (
+                      <button
+                        key={value}
+                        onClick={() => chooseBusinessType(value)}
+                        className={`p-5 rounded-xl border-2 text-start transition-all ${
+                          selected ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center">
+                            <Icon className="w-5 h-5 text-primary" />
+                          </div>
+                          {selected && <Check className="w-5 h-5 text-primary shrink-0" />}
+                        </div>
+                        <div className="font-semibold text-lg mt-3">{tBusinessType(value)}</div>
+                        <div className="text-sm text-muted-foreground mt-1">{t(desc)}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Button onClick={goNext} className="w-full" size="lg">
+                  {t('continue')} <ArrowRight className="w-4 h-4 ms-2 rtl-flip" />
+                </Button>
+              </div>
+            )}
+
+            {step === 'data' && (
+              <div className="space-y-6">
+                <button
+                  onClick={goBack}
                   className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
@@ -706,16 +776,16 @@ export default function SetupPage() {
                   })}
                 </div>
 
-                <Button onClick={() => setStep(CLOUD_SERVICES_ENABLED ? 5 : 6)} className="w-full" size="lg">
+                <Button onClick={goNext} className="w-full" size="lg">
                   {t('continue')} <ArrowRight className="w-4 h-4 ms-2 rtl-flip" />
                 </Button>
               </div>
             )}
 
-            {step === 5 && (
+            {step === 'cloud' && (
               <div className="space-y-6">
                 <button
-                  onClick={() => setStep(4)}
+                  onClick={goBack}
                   className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
@@ -761,16 +831,16 @@ export default function SetupPage() {
                   {cloudEnabled ? t('cloudRecoveryNoteEnabled') : t('cloudRecoveryNoteDisabled')}
                 </p>
 
-                <Button onClick={() => setStep(6)} className="w-full" size="lg">
+                <Button onClick={goNext} className="w-full" size="lg">
                   {t('continue')} <ArrowRight className="w-4 h-4 ms-2 rtl-flip" />
                 </Button>
               </div>
             )}
 
-            {step === 6 && (
+            {step === 'service' && (
               <div className="space-y-6">
                 <button
-                  onClick={() => setStep(CLOUD_SERVICES_ENABLED ? 5 : 4)}
+                  onClick={goBack}
                   className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
@@ -805,16 +875,16 @@ export default function SetupPage() {
                   })}
                 </div>
 
-                <Button onClick={() => setStep(7)} className="w-full" size="lg">
+                <Button onClick={goNext} className="w-full" size="lg">
                   {t('continue')} <ArrowRight className="w-4 h-4 ms-2 rtl-flip" />
                 </Button>
               </div>
             )}
 
-            {step === 7 && (
+            {step === 'features' && (
               <div className="space-y-6">
                 <button
-                  onClick={() => setStep(6)}
+                  onClick={goBack}
                   className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
@@ -826,7 +896,7 @@ export default function SetupPage() {
                 </div>
 
                 <div className="divide-y divide-border rounded-xl border border-border">
-                  {SETUP_FEATURES.map(({ key }) => (
+                  {setupFeaturesFor(businessType).map(({ key }) => (
                     <label key={key} className="flex cursor-pointer items-start justify-between gap-4 p-4">
                       <span className="flex-1 min-w-0">
                         <span className="block font-medium">{tSettings(SETUP_FEATURE_LABELS[key].label)}</span>

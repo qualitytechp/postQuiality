@@ -56,7 +56,7 @@ export default function TouchNumberPad({
   return (
     <div className={cn('rounded-xl border border-border bg-muted/40 p-2', className)} aria-label={ariaLabel}>
       {quickValues.length > 0 && (
-        <div className="mb-2 grid grid-cols-2 gap-2">
+        <div className={cn('mb-2 grid gap-2', quickValues.length > 2 ? 'grid-cols-3' : 'grid-cols-2')}>
           {quickValues.map((quick) => (
             <button
               key={`${quick.label}-${quick.value}`}

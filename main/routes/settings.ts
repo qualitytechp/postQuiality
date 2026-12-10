@@ -25,6 +25,7 @@ import {
   validateLanguagePolicySetting,
 } from '../lib/print-language-settings';
 import { isThemeMode } from '../title-bar-theme';
+import { MAX_REFUND_WINDOW_HOURS } from '../services/refund';
 
 const router = Router();
 const settingsReadRateLimit = expressRateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false });
@@ -862,6 +863,7 @@ const ALLOWED_WILDCARD_KEYS = new Set([
   'printer_method', 'paper_size', 'bill_template', 'bill_footer_message', 'printer_trim_decimals',
   'cash_drawer_pulse_enabled', 'cash_drawer_pulse_methods',
   'cash_session_required',
+  'refund_window_hours',
   'telemetry_enabled',
   'diagnostics_consent',
   'kds_enabled', 'server_app_enabled', 'kot_printing_enabled',
@@ -976,6 +978,15 @@ router.put('/:key', settingsWriteRateLimit, requireRole(...ROLE_ACCESS.ownerMana
       }
       if (!hasRole((req as any).user?.role, ROLE_ACCESS.owner)) {
         return res.status(403).json({ error: 'Only the owner can change the cash session requirement' });
+      }
+    }
+    if (req.params.key === 'refund_window_hours') {
+      const hours = Number(value);
+      if (!Number.isInteger(hours) || hours < 1 || hours > MAX_REFUND_WINDOW_HOURS) {
+        return res.status(400).json({ error: `refund_window_hours must be a whole number from 1 to ${MAX_REFUND_WINDOW_HOURS}` });
+      }
+      if (!hasRole((req as any).user?.role, ROLE_ACCESS.owner)) {
+        return res.status(403).json({ error: 'Only the owner can change the refund window' });
       }
     }
     let valueToPersist: unknown = value;

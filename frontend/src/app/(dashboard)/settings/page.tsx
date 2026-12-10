@@ -42,6 +42,7 @@ import { TENANT_STATUS_LABEL_KEYS } from '@/lib/i18n-enums';
 import { isTemplateCardSelected, type BillTemplateSelectionSource } from '@/lib/bill-template-picker';
 import { ROLE_ACCESS, hasRole } from '@shared/role-permissions';
 import { OPTIONAL_MODULES, MODULE_SETTING_KEY, type OptionalModule } from '@shared/modules';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 /** Message keys for each optional module's row in the Modules tab. */
 const MODULE_LABEL_KEY = {
@@ -340,6 +341,7 @@ export default function SettingsPage() {
   const { formatDate, formatTime, formatDateTime } = useFormatDate();
   const isAdmin = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
   const isOwner = hasRole(currentTenant?.role, ROLE_ACCESS.owner);
+  const { isRestaurant } = useBusinessFeatures();
   const canViewTaxConfiguration = isAdmin;
   const { confirm, ConfirmDialog } = useConfirm();
 
@@ -1558,6 +1560,7 @@ export default function SettingsPage() {
   const [serverAppEnabledSetting, setServerAppEnabledSetting] = useState(true);
   const [savingServerAppEnabled, setSavingServerAppEnabled] = useState(false);
   const [kotPrintingEnabledSetting, setKotPrintingEnabledSetting] = useState(true);
+  const [refundWindowHours, setRefundWindowHours] = useState('1');
   const [savingKotPrintingEnabled, setSavingKotPrintingEnabled] = useState(false);
 
   type OrderNumberForm = {
@@ -1781,6 +1784,9 @@ export default function SettingsPage() {
       const enabled = res.data.setting?.value !== 'false';
       setKotPrintingEnabledSetting(enabled);
       posSettings.setKotPrintingEnabled(enabled);
+    }).catch(() => {});
+    api.get('/settings/refund_window_hours').then((res) => {
+      if (res.data.setting?.value) setRefundWindowHours(String(res.data.setting.value));
     }).catch(() => {});
     api.get('/settings/printer_trim_decimals').then((res) => {
       const enabled = res.data.setting?.value === 'true';
@@ -2517,8 +2523,12 @@ export default function SettingsPage() {
             </div>
             <SettingsNavItem label={t('modulesTab')} value="modules" active={activeTab} onClick={handleSettingsTabChange} />
             <SettingsNavItem label={t('posWorkflow')} value="pos" active={activeTab} onClick={handleSettingsTabChange} />
-            <SettingsNavItem label={t('tabKds')} value="kds" active={activeTab} onClick={handleSettingsTabChange} />
-            <SettingsNavItem label={t('tablesideOrdering')} value="server-app" active={activeTab} onClick={handleSettingsTabChange} />
+            {isRestaurant && (
+              <>
+                <SettingsNavItem label={t('tabKds')} value="kds" active={activeTab} onClick={handleSettingsTabChange} />
+                <SettingsNavItem label={t('tablesideOrdering')} value="server-app" active={activeTab} onClick={handleSettingsTabChange} />
+              </>
+            )}
             {/* WhatsApp opt-in lives under Operations because the receive-bill
                 workflow is what the cashier touches every time a customer pays. */}
             <SettingsNavItem label={t('tabWhatsapp')} value="whatsapp" active={activeTab} onClick={handleSettingsTabChange} />
@@ -2687,7 +2697,7 @@ export default function SettingsPage() {
                     <p className="font-medium text-foreground capitalize">{form.billingType}</p>
                   )}
                 </div>
-                <div>
+                {isRestaurant && <div>
                   <label className="block text-sm text-muted-foreground mb-1">{t('tablesRequired')}</label>
                   {isAdmin ? (
                     <select
@@ -2701,7 +2711,7 @@ export default function SettingsPage() {
                   ) : (
                     <p className="font-medium text-foreground">{form.tablesRequired ? t('yes') : t('no')}</p>
                   )}
-                </div>
+                </div>}
                 <div>
                   <label className="block text-sm text-muted-foreground mb-1">{t('taxRegistered')}</label>
                   {isAdmin ? (
@@ -3074,6 +3084,47 @@ export default function SettingsPage() {
                     posSettings.setCustomerMandatory(v);
                     toast.success(v ? t('customerMandatoryEnabled') : t('customerMandatoryDisabled'), { id: 'pos-local' });
                   }} />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-2 border-t border-border">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground">{t('itemNotes')}</p>
+                    <p className="text-sm text-muted-foreground">{t('itemNotesHint')}</p>
+                  </div>
+                  <Toggle value={posSettings.itemNotesEnabled ?? isRestaurant} onChange={(v) => {
+                    posSettings.setItemNotesEnabled(v);
+                    toast.success(v ? t('itemNotesOn') : t('itemNotesOff'), { id: 'pos-local' });
+                  }} />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-2 border-t border-border">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground">{t('refundWindow')}</p>
+                    <p className="text-sm text-muted-foreground">{t('refundWindowHint')}</p>
+                  </div>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={8760}
+                    step={1}
+                    value={refundWindowHours}
+                    disabled={!isOwner}
+                    onChange={(e) => setRefundWindowHours(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                    onBlur={async () => {
+                      const hours = Number(refundWindowHours);
+                      if (!Number.isInteger(hours) || hours < 1 || hours > 8760) {
+                        toast.error(t('refundWindowInvalid'));
+                        return;
+                      }
+                      try {
+                        await api.put('/settings/refund_window_hours', { value: String(hours) });
+                        toast.success(t('refundWindowSaved'), { id: 'refund-window' });
+                      } catch {
+                        toast.error(t('refundWindowInvalid'));
+                      }
+                    }}
+                    className="w-24 min-h-11 rounded-lg border border-border bg-card px-3 text-end text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
+                  />
                 </div>
                 <p className="text-sm text-muted-foreground">{t('phoneDigitsDerived')}</p>
                 <div className="flex items-center justify-between gap-4 pt-2 border-t border-border">
@@ -4230,34 +4281,38 @@ export default function SettingsPage() {
                       : t('printMethodBrowserHint')}
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground">{t('kotPrintingEnabledToggle')}</p>
-                    <p className="text-sm text-muted-foreground">{t('kotPrintingEnabledToggleHint')}</p>
+                {isRestaurant && (
+                  <>
+                  <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground">{t('kotPrintingEnabledToggle')}</p>
+                      <p className="text-sm text-muted-foreground">{t('kotPrintingEnabledToggleHint')}</p>
+                    </div>
+                    <Toggle value={kotPrintingEnabledSetting} onChange={(v) => { if (!savingKotPrintingEnabled) saveKotPrintingEnabled(v); }} />
                   </div>
-                  <Toggle value={kotPrintingEnabledSetting} onChange={(v) => { if (!savingKotPrintingEnabled) saveKotPrintingEnabled(v); }} />
-                </div>
-                <div className={`flex items-center justify-between gap-4 ${!kotPrintingEnabledSetting ? 'opacity-50' : ''}`}>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground">{t('autoPrintKot')}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {kotPrintingEnabledSetting
-                        ? t('autoPrintKotHint')
-                        : t('autoPrintKotDisabledHint')}
-                    </p>
+                  <div className={`flex items-center justify-between gap-4 ${!kotPrintingEnabledSetting ? 'opacity-50' : ''}`}>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-foreground">{t('autoPrintKot')}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {kotPrintingEnabledSetting
+                          ? t('autoPrintKotHint')
+                          : t('autoPrintKotDisabledHint')}
+                      </p>
+                    </div>
+                    <Toggle
+                      value={printingForm.autoPrintKot && kotPrintingEnabledSetting}
+                      onChange={(v) => { if (kotPrintingEnabledSetting) setPrintingForm((p) => ({ ...p, autoPrintKot: v })); }}
+                    />
                   </div>
-                  <Toggle
-                    value={printingForm.autoPrintKot && kotPrintingEnabledSetting}
-                    onChange={(v) => { if (kotPrintingEnabledSetting) setPrintingForm((p) => ({ ...p, autoPrintKot: v })); }}
-                  />
-                </div>
-                {!kdsEnabledSetting && !kotPrintingEnabledSetting && (
-                  <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                    <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-800">
-                      {t('kitchenWorkflowBothOffNote')}
-                    </p>
-                  </div>
+                  {!kdsEnabledSetting && !kotPrintingEnabledSetting && (
+                    <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                      <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                      <p className="text-xs text-amber-800">
+                        {t('kitchenWorkflowBothOffNote')}
+                      </p>
+                    </div>
+                  )}
+                  </>
                 )}
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">

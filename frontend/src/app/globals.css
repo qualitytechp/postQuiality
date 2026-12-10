@@ -51,13 +51,16 @@ body {
   font-family: var(--font-sans);
 }
 
-.touch-target {
-  min-height: 44px;
-  min-width: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  touch-action: manipulation;
+/* In a layer so utilities on the same element (md:hidden, sizes) still win. */
+@layer components {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
 }
 
 /* Desktop title bar: native-overlay mode supplies the caption buttons through

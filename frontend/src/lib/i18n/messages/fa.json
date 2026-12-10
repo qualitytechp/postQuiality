@@ -84,7 +84,8 @@
     "savedTo": "پشتیبان در {path} ذخیره شد"
   },
   "businessType": {
-    "restaurant": "رستوران"
+    "restaurant": "رستوران",
+    "supermarket": "سوپرمارکت"
   },
   "common": {
     "active": "فعال",
@@ -519,7 +520,34 @@
     "voidItemFailed": "باطل کردن کالا انجام نشد",
     "voided": "باطل‌شده",
     "voidingItem": "در حال باطل کردن",
-    "whatsappFailed": "باز کردن واتساپ انجام نشد"
+    "whatsappFailed": "باز کردن واتساپ انجام نشد",
+    "itemStatusRefunded": "بازپرداخت شد",
+    "partiallyRefunded": "بازپرداخت جزئی",
+    "refundedBadge": "بازپرداخت شد",
+    "refund": "بازپرداخت",
+    "refundTitle": "بازپرداخت · فروش #{number}",
+    "refundSelectItems": "انتخاب کنید مشتری کدام کالاها و چه تعداد را برمی‌گرداند.",
+    "refundNothingLeft": "چیزی برای بازپرداخت در این فروش باقی نمانده است.",
+    "refundSold": "فروخته‌شده: {quantity}",
+    "refundAlreadyReturned": "قبلاً برگشته: {quantity}",
+    "refundQuantity": "تعداد برگشتی",
+    "refundLess": "یکی کمتر",
+    "refundMore": "یکی بیشتر",
+    "refundAll": "همه",
+    "refundRestock": "بازگشت به موجودی",
+    "refundMethod": "روش بازپرداخت",
+    "refundPin": "PIN مدیر یا مالک",
+    "refundReasonPlaceholder": "دلیل (اختیاری): تاریخ‌گذشته، آسیب‌دیده، تعویض…",
+    "refundTotal": "مجموع بازپرداخت",
+    "refundProcessing": "در حال پردازش…",
+    "refundConfirm": "بازپرداخت {amount}",
+    "refundSuccess": "بازپرداخت ثبت شد: {amount}",
+    "refundNothingSelected": "حداقل یک کالا برای بازپرداخت انتخاب کنید",
+    "refundPinRequired": "PIN ۴ تا ۶ رقمی مدیر یا مالک را وارد کنید",
+    "refundPinInvalid": "PIN اشتباه است",
+    "refundTooManyAttempts": "تلاش‌های PIN بیش از حد. ۱۵ دقیقه صبر کنید.",
+    "refundWindowExpired": "مهلت بازپرداخت این فروش گذشته است. می‌توانید آن را در تنظیمات افزایش دهید.",
+    "refundFailed": "بازپرداخت ثبت نشد"
   },
   "pos": {
     "addCustomer": "افزودن مشتری",
@@ -748,7 +776,12 @@
     "continueWithoutCustomer": "ادامه بدون مشتری",
     "continueWithoutCustomerHint": "برای یک فروش موردی. سابقه‌ای برای این مشتری ثبت نخواهد شد.",
     "registerRequired": "صندوق بسته است. برای فروش آن را باز کنید.",
-    "registerRequiredAskCashier": "صندوق بسته است. از صندوقدار یا مالک بخواهید پیش از فروش آن را باز کند."
+    "registerRequiredAskCashier": "صندوق بسته است. از صندوقدار یا مالک بخواهید پیش از فروش آن را باز کند.",
+    "searchOrScan": "بارکد را اسکن کنید یا کالا را جستجو کنید…",
+    "cashReceived": "دریافتی",
+    "amountMissing": "کسری",
+    "clearCart": "خالی کردن فروش",
+    "clearCartConfirm": "همه کالاهای این فروش حذف شوند؟"
   },
   "printTest": {
     "amt": "مبلغ",
@@ -1851,7 +1884,15 @@
     "cashSessionRequired": "صندوق باز الزامی است",
     "cashSessionRequiredHint": "بدون صندوق باز، فروش، پرداخت، فروش نسیه و بازپرداخت مسدود است.",
     "cashSessionRequiredOn": "صندوق باز اکنون الزامی است",
-    "cashSessionRequiredOff": "صندوق باز دیگر الزامی نیست"
+    "cashSessionRequiredOff": "صندوق باز دیگر الزامی نیست",
+    "itemNotes": "یادداشت برای هر کالا",
+    "itemNotesHint": "هنگام افزودن کالا، یادداشتی مانند دستور آشپزخانه بخواهید. اگر خاموش باشد، کالاهای بدون افزودنی مستقیم به سبد می‌روند.",
+    "itemNotesOn": "یادداشت کالا فعال شد",
+    "itemNotesOff": "یادداشت کالا غیرفعال شد",
+    "refundWindow": "مهلت بازپرداخت (ساعت)",
+    "refundWindowHint": "تا چه مدت پس از فروش بازپرداخت پذیرفته می‌شود. ۷۲ = ۳ روز؛ ۷۲۰ = ۳۰ روز.",
+    "refundWindowSaved": "مهلت بازپرداخت ذخیره شد",
+    "refundWindowInvalid": "یک عدد صحیح ساعت بین ۱ تا ۸۷۶۰ وارد کنید"
   },
   "setup": {
     "alreadyCompleted": "راه‌اندازی در این نصب پیش‌تر انجام شده است. در حال بازگشت به ورود…",
@@ -1860,8 +1901,8 @@
     "anonymousDataFields": "کشور، نگارش برنامه، بستر دستگاه، زمان نشست، شمار کاربرد هر ویژگی و داده‌های بررسی خطا. هرگز نام مشتریان، محتوای سفارش‌ها، شماره‌های تلفن، ایمیل‌ها، داده‌های پرداخت یا گذرواژه کارکنان فرستاده نمی‌شوند.",
     "anonymousDataTitle": "داده‌های کاربرد ناشناس",
     "back": "بازگشت",
-    "businessName": "نام رستوران",
-    "businessNamePlaceholder": "نام رستوران",
+    "businessName": "نام کسب‌وکار",
+    "businessNamePlaceholder": "نام کسب‌وکار",
     "chooseCountry": "کشور خود را برگزینید",
     "chooseCountryHint": "QualityTech POS از کشور شما برای گزینش پول رایج، شیوه مالیات و داده‌های نمایشی درست بهره می‌گیرد.",
     "chooseLanguage": "زبان خود را برگزینید",
@@ -1908,7 +1949,7 @@
     "finedineDesc": "مدیریت میز و دریافت بهای پس از سرو",
     "finedineDetails": "برای رستوران‌هایی که مهمان می‌پذیرند، میزها را مدیریت می‌کنند و پس از سرو بهای سفارش را دریافت می‌کنند، بهترین گزینه است.",
     "finedineLabel": "فاین‌داین",
-    "flowSubtitle": "QualityTech POS تنها برای رستوران است. شیوه دریافت بهای این واحد را برگزینید.",
+    "flowSubtitle": "مدل پرداخت این رستوران را انتخاب کنید.",
     "flowTitle": "شیوه رستوران را برگزینید",
     "languageEnglish": "انگلیسی",
     "languagePersian": "فارسی",
@@ -1923,7 +1964,7 @@
     "noTaxId": "شناسه مالیاتی ندارد",
     "ownerEmail": "ایمیل دارنده",
     "ownerEmailDomainWarning": "این دامنه ایمیل شاید پیام دریافت نکند. می‌توانید ادامه دهید، اما اعلان‌های مهم نرم‌افزار و پیام‌های بازیابی حساب ممکن است به شما نرسند.",
-    "ownerEmailPlaceholder": "owner@restaurant.com",
+    "ownerEmailPlaceholder": "owner@business.com",
     "ownerName": "نام دارنده",
     "ownerNamePlaceholder": "نام دارنده",
     "ownerSubtitle": "این نخستین کاربر، دسترسی کامل دارنده را در این صندوق خواهد داشت.",
@@ -1941,7 +1982,7 @@
     "setMasterPinTitle": "ساخت رمز اصلی",
     "setupDataSubtitle": "برگزینید که هنگام نخستین اجرا چه اندازه داده ساخته شود.",
     "setupDataTitle": "داده‌های راه‌اندازی را برگزینید",
-    "tagline": "حساب دارنده را بسازید و راه‌اندازی رستوران را برگزینید.",
+    "tagline": "حساب مالک را بسازید و تنظیمات کسب‌وکار را انتخاب کنید.",
     "terms": "شرایط و ضوابط",
     "termsAnd": "و",
     "termsIntro": "من با QualityTech POS موافقم",
@@ -1950,7 +1991,11 @@
     "welcome": "به QualityTech POS خوش آمدید",
     "featuresTitle": "قابلیت‌ها",
     "featuresSubtitle": "انتخاب کنید این کسب‌وکار از کدام بخش‌های برنامه استفاده کند.",
-    "featuresLaterHint": "هر زمان بخواهید می‌توانید این را از تنظیمات تغییر دهید."
+    "featuresLaterHint": "هر زمان بخواهید می‌توانید این را از تنظیمات تغییر دهید.",
+    "businessTypeTitle": "نوع کسب‌وکار شما چیست؟",
+    "businessTypeSubtitle": "این مشخص می‌کند کدام بخش‌های برنامه نصب شوند.",
+    "restaurantDesc": "میزها، نمایشگر آشپزخانه، فیش آشپزخانه و اپ گارسون.",
+    "supermarketDesc": "فقط فروش پشت پیشخوان: بارکد، کالای وزنی و پرداخت سریع. بدون میز یا آشپزخانه."
   },
   "staff": {
     "addButton": "افزودن کارمند",

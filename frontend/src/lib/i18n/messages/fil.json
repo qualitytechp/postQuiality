@@ -84,7 +84,8 @@
     "savedTo": "Nai-save ang backup sa: {path}"
   },
   "businessType": {
-    "restaurant": "Restaurant & Cafe"
+    "restaurant": "Restaurant & Cafe",
+    "supermarket": "Supermarket"
   },
   "common": {
     "active": "Aktibo",
@@ -519,7 +520,34 @@
     "voidItemFailed": "Nabigong i-void ang item",
     "voided": "Na-void",
     "voidingItem": "Vino-void...",
-    "whatsappFailed": "Nabigong open WhatsApp"
+    "whatsappFailed": "Nabigong open WhatsApp",
+    "itemStatusRefunded": "Na-refund",
+    "partiallyRefunded": "Bahagyang na-refund",
+    "refundedBadge": "Na-refund",
+    "refund": "I-refund",
+    "refundTitle": "Refund · benta #{number}",
+    "refundSelectItems": "Piliin kung aling produkto at ilan ang ibinabalik ng customer.",
+    "refundNothingLeft": "Wala nang maire-refund sa bentang ito.",
+    "refundSold": "Nabenta: {quantity}",
+    "refundAlreadyReturned": "naibalik na: {quantity}",
+    "refundQuantity": "Dami na ibabalik",
+    "refundLess": "Bawasan ng isa",
+    "refundMore": "Dagdagan ng isa",
+    "refundAll": "Lahat",
+    "refundRestock": "Ibalik sa imbentaryo",
+    "refundMethod": "I-refund sa",
+    "refundPin": "PIN ng manager o may-ari",
+    "refundReasonPlaceholder": "Dahilan (opsyonal): expired, sira, palit…",
+    "refundTotal": "Kabuuang ire-refund",
+    "refundProcessing": "Pinoproseso…",
+    "refundConfirm": "I-refund ang {amount}",
+    "refundSuccess": "Naitala ang refund: {amount}",
+    "refundNothingSelected": "Pumili ng kahit isang produktong ire-refund",
+    "refundPinRequired": "Ilagay ang 4–6 digit na PIN ng manager o may-ari",
+    "refundPinInvalid": "Maling PIN",
+    "refundTooManyAttempts": "Sobrang daming subok sa PIN. Maghintay ng 15 minuto.",
+    "refundWindowExpired": "Lumipas na ang palugit sa pag-refund ng bentang ito. Mapapahaba ito sa Settings.",
+    "refundFailed": "Hindi naitala ang refund"
   },
   "pos": {
     "addCustomer": "Magdagdag ng Customer",
@@ -748,7 +776,12 @@
     "continueWithoutCustomer": "Magpatuloy nang walang customer",
     "continueWithoutCustomerHint": "Para sa paminsan-minsang benta. Walang itatabing history para sa customer na ito.",
     "registerRequired": "Sarado ang kaha. Buksan ito para makapagbenta.",
-    "registerRequiredAskCashier": "Sarado ang kaha. Hilingin sa cashier o may-ari na buksan ito bago magbenta."
+    "registerRequiredAskCashier": "Sarado ang kaha. Hilingin sa cashier o may-ari na buksan ito bago magbenta.",
+    "searchOrScan": "I-scan ang barcode o maghanap ng produkto…",
+    "cashReceived": "Natanggap",
+    "amountMissing": "Kulang",
+    "clearCart": "Burahin ang benta",
+    "clearCartConfirm": "Alisin ang lahat ng produkto sa bentang ito?"
   },
   "printTest": {
     "amt": "Halaga",
@@ -1851,7 +1884,15 @@
     "cashSessionRequired": "Kailangang bukas ang kaha",
     "cashSessionRequiredHint": "Kapag walang bukas na kaha, naka-block ang benta, bayad, utang at refund.",
     "cashSessionRequiredOn": "Kailangan na ang bukas na kaha",
-    "cashSessionRequiredOff": "Hindi na kailangan ang bukas na kaha"
+    "cashSessionRequiredOff": "Hindi na kailangan ang bukas na kaha",
+    "itemNotes": "Tala bawat produkto",
+    "itemNotesHint": "Kapag nagdagdag ng produkto, humingi ng tala gaya ng bilin sa kusina. Kung naka-off, diretso sa cart ang mga produktong walang add-on.",
+    "itemNotesOn": "Naka-on ang tala bawat produkto",
+    "itemNotesOff": "Naka-off ang tala bawat produkto",
+    "refundWindow": "Palugit sa refund (oras)",
+    "refundWindowHint": "Gaano katagal pagkatapos ng benta tinatanggap ang refund. 72 = 3 araw; 720 = 30 araw.",
+    "refundWindowSaved": "Na-save ang palugit sa refund",
+    "refundWindowInvalid": "Maglagay ng buong bilang ng oras mula 1 hanggang 8760"
   },
   "setup": {
     "alreadyCompleted": "Nakumpleto na ang setup sa installation na ito. Nireredirect sa pag-login…",
@@ -1860,8 +1901,8 @@
     "anonymousDataFields": "Bansa, bersyon ng app, platform ng device, tagal ng session, at diagnostics ng error. Hindi kailanman ang mga pangalan ng customer, order, o password.",
     "anonymousDataTitle": "Anonymous na data ng paggamit",
     "back": "Bumalik",
-    "businessName": "Pangalan ng Restaurant",
-    "businessNamePlaceholder": "Pangalan ng restaurant",
+    "businessName": "Pangalan ng negosyo",
+    "businessNamePlaceholder": "Pangalan ng negosyo",
     "chooseCountry": "Piliin ang Iyong Bansa",
     "chooseCountryHint": "Ginagamit ng QualityTech POS ang iyong bansa upang itakda ang tamang currency at format ng buwis.",
     "chooseLanguage": "Piliin ang Iyong Wika",
@@ -1908,7 +1949,7 @@
     "finedineDesc": "Pamamahala ng lamesa at postpaid billing",
     "finedineDetails": "Pinakamahusay para sa mga restaurant na may mga nakaupong bisita at nagbabayad pagkatapos kumain.",
     "finedineLabel": "FineDine",
-    "flowSubtitle": "Piliin ang modelo ng pagsingil para sa outlet na ito.",
+    "flowSubtitle": "Piliin ang paraan ng pagsingil para sa restawrang ito.",
     "flowTitle": "Pumili ng Daloy ng Restaurant",
     "languageEnglish": "Ingles",
     "languagePersian": "Persian",
@@ -1923,7 +1964,7 @@
     "noTaxId": "Walang tax id",
     "ownerEmail": "Email ng May-ari",
     "ownerEmailDomainWarning": "Maaaring hindi makatanggap ng mail ang domain ng email na ito.",
-    "ownerEmailPlaceholder": "mayari@restaurant.com",
+    "ownerEmailPlaceholder": "mayari@negosyo.com",
     "ownerName": "Pangalan ng May-ari",
     "ownerNamePlaceholder": "Pangalan ng may-ari",
     "ownerSubtitle": "Ang unang gumagamit na ito ay magkakaroon ng buong access bilang may-ari.",
@@ -1941,7 +1982,7 @@
     "setMasterPinTitle": "Itakda ang Master PIN",
     "setupDataSubtitle": "Piliin kung gaano karaming sample data ang gagawin.",
     "setupDataTitle": "Pumili ng Data ng Setup",
-    "tagline": "Gumawa ng may-ari ng account at piliin ang setup ng restaurant.",
+    "tagline": "Gumawa ng account ng may-ari at piliin ang setup ng negosyo.",
     "terms": "Mga Tuntunin at Kundisyon",
     "termsAnd": "at",
     "termsIntro": "Sumasang-ayon ako sa QualityTech POS",
@@ -1950,7 +1991,11 @@
     "welcome": "Maligayang Pagdating sa QualityTech POS",
     "featuresTitle": "Mga feature",
     "featuresSubtitle": "Piliin kung aling bahagi ng app ang gagamitin ng negosyong ito.",
-    "featuresLaterHint": "Mababago mo ito anumang oras sa Settings."
+    "featuresLaterHint": "Mababago mo ito anumang oras sa Settings.",
+    "businessTypeTitle": "Anong uri ng negosyo ito?",
+    "businessTypeSubtitle": "Ito ang magpapasya kung aling bahagi ng programa ang ii-install.",
+    "restaurantDesc": "Mga mesa, kitchen display, kitchen ticket at waiter app.",
+    "supermarketDesc": "Benta sa counter lang: barcode, produktong tinitimbang at mabilis na bayad. Walang mesa o kusina."
   },
   "staff": {
     "addButton": "Magdagdag ng Staff",

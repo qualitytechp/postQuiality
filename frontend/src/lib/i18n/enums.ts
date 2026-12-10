@@ -38,6 +38,7 @@ export const ITEM_STATUS_LABEL_KEYS = {
   cancelled: 'itemStatusCancelled',
   voided: 'itemStatusVoided',
   void_adjustment: 'itemStatusVoidAdjustment',
+  refunded: 'itemStatusRefunded',
 } as const satisfies Record<OrderItem['status'] | 'waiting', OrdersKey>;
 
 /** Table status → label (exhaustively typed against `Table['status']`). */
@@ -56,10 +57,11 @@ export const TENANT_STATUS_LABEL_KEYS = {
   suspended: 'inactive',
 } as const satisfies Record<'active' | 'inactive' | 'suspended', CommonKey>;
 
-/** Business type → label. Currently only 'restaurant' is valid. */
+/** Business type → label. */
 export const BUSINESS_TYPE_LABEL_KEYS = {
   restaurant: 'restaurant',
-} as const satisfies Record<'restaurant', BusinessTypeKey>;
+  supermarket: 'supermarket',
+} as const satisfies Record<'restaurant' | 'supermarket', BusinessTypeKey>;
 
 /** Payment status → label. */
 export const PAYMENT_STATUS_LABEL_KEYS = {

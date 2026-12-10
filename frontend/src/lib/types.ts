@@ -15,7 +15,7 @@ export interface Tenant {
   business_name: string;
   slug: string;
   database_name: string;
-  business_type: 'restaurant';
+  business_type: 'restaurant' | 'supermarket';
   service_model?: 'qsr' | 'finedine';
   country: string;
   currency: string;
@@ -203,7 +203,7 @@ export interface OrderItem {
   tax_snapshot?: TaxSnapshot | null;
   addons: { id?: number | string | null; name: string; price?: number; quantity?: number }[] | null;
   special_instructions: string | null;
-  status: 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled' | 'voided' | 'void_adjustment';
+  status: 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled' | 'voided' | 'void_adjustment' | 'refunded';
   /** Current product's sale unit, joined at read time — not a sale-time snapshot. */
   sale_unit?: Product['sale_unit'] | null;
   weight_precision?: number | null;
@@ -228,7 +228,7 @@ export interface Bill {
   total: number;
   paid_amount: number;
   balance: number;
-  payment_status: 'unpaid' | 'partial' | 'paid';
+  payment_status: 'unpaid' | 'partial' | 'paid' | 'partially_refunded' | 'refunded';
   payment_details: { method: string; payment_method_id?: number; amount: number; timestamp: string }[] | null;
   split_group_id?: string | null;
   split_label?: string | null;

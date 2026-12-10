@@ -84,7 +84,8 @@
     "savedTo": "Sicherung gespeichert unter {path}"
   },
   "businessType": {
-    "restaurant": "Restaurant"
+    "restaurant": "Restaurant",
+    "supermarket": "Supermarkt"
   },
   "common": {
     "active": "Aktiv",
@@ -519,7 +520,34 @@
     "voidItemFailed": "Artikel konnte nicht storniert werden",
     "voided": "Storniert",
     "voidingItem": "Wird storniert…",
-    "whatsappFailed": "WhatsApp konnte nicht geöffnet werden"
+    "whatsappFailed": "WhatsApp konnte nicht geöffnet werden",
+    "itemStatusRefunded": "Erstattet",
+    "partiallyRefunded": "Teilweise erstattet",
+    "refundedBadge": "Erstattet",
+    "refund": "Erstatten",
+    "refundTitle": "Erstattung · Verkauf #{number}",
+    "refundSelectItems": "Wähle, welche Produkte und wie viele der Kunde zurückgibt.",
+    "refundNothingLeft": "Bei diesem Verkauf ist nichts mehr zu erstatten.",
+    "refundSold": "Verkauft: {quantity}",
+    "refundAlreadyReturned": "bereits zurück: {quantity}",
+    "refundQuantity": "Rückgabemenge",
+    "refundLess": "Eins weniger",
+    "refundMore": "Eins mehr",
+    "refundAll": "Alles",
+    "refundRestock": "Zurück ins Lager",
+    "refundMethod": "Erstatten per",
+    "refundPin": "PIN von Manager oder Inhaber",
+    "refundReasonPlaceholder": "Grund (optional): abgelaufen, beschädigt, Umtausch…",
+    "refundTotal": "Zu erstatten",
+    "refundProcessing": "Wird verarbeitet…",
+    "refundConfirm": "{amount} erstatten",
+    "refundSuccess": "Erstattung erfasst: {amount}",
+    "refundNothingSelected": "Wähle mindestens ein Produkt zum Erstatten",
+    "refundPinRequired": "Gib die 4–6-stellige PIN eines Managers oder des Inhabers ein",
+    "refundPinInvalid": "Falsche PIN",
+    "refundTooManyAttempts": "Zu viele PIN-Versuche. Warte 15 Minuten.",
+    "refundWindowExpired": "Die Frist für diese Erstattung ist abgelaufen. Du kannst sie in den Einstellungen verlängern.",
+    "refundFailed": "Die Erstattung konnte nicht erfasst werden"
   },
   "pos": {
     "addCustomer": "Kunde hinzufügen",
@@ -748,7 +776,12 @@
     "continueWithoutCustomer": "Ohne Kunden fortfahren",
     "continueWithoutCustomerHint": "Für einen Gelegenheitsverkauf. Für diesen Kunden wird kein Verlauf gespeichert.",
     "registerRequired": "Die Kasse ist geschlossen. Öffnen Sie sie, um zu verkaufen.",
-    "registerRequiredAskCashier": "Die Kasse ist geschlossen. Bitten Sie einen Kassierer oder den Inhaber, sie zu öffnen."
+    "registerRequiredAskCashier": "Die Kasse ist geschlossen. Bitten Sie einen Kassierer oder den Inhaber, sie zu öffnen.",
+    "searchOrScan": "Barcode scannen oder Produkt suchen…",
+    "cashReceived": "Erhalten",
+    "amountMissing": "Fehlt",
+    "clearCart": "Verkauf leeren",
+    "clearCartConfirm": "Alle Produkte aus diesem Verkauf entfernen?"
   },
   "printTest": {
     "amt": "Betrag",
@@ -1851,7 +1884,15 @@
     "cashSessionRequired": "Geöffnete Kasse erforderlich",
     "cashSessionRequiredHint": "Ohne geöffnete Kasse sind Verkäufe, Zahlungen, Anschreiben und Erstattungen gesperrt.",
     "cashSessionRequiredOn": "Geöffnete Kasse ist jetzt erforderlich",
-    "cashSessionRequiredOff": "Geöffnete Kasse ist nicht mehr erforderlich"
+    "cashSessionRequiredOff": "Geöffnete Kasse ist nicht mehr erforderlich",
+    "itemNotes": "Notizen pro Produkt",
+    "itemNotesHint": "Beim Hinzufügen eines Produkts nach Notizen fragen, z. B. Küchenhinweisen. Wenn aus, gehen Produkte ohne Extras direkt in den Warenkorb.",
+    "itemNotesOn": "Produktnotizen aktiviert",
+    "itemNotesOff": "Produktnotizen deaktiviert",
+    "refundWindow": "Erstattungsfrist (Stunden)",
+    "refundWindowHint": "Wie lange nach einem Verkauf Erstattungen angenommen werden. 72 = 3 Tage; 720 = 30 Tage.",
+    "refundWindowSaved": "Erstattungsfrist gespeichert",
+    "refundWindowInvalid": "Gib eine ganze Stundenzahl von 1 bis 8760 ein"
   },
   "setup": {
     "alreadyCompleted": "Die Ersteinrichtung wurde bereits abgeschlossen. Weiterleitung zur Anmeldung…",
@@ -1860,8 +1901,8 @@
     "anonymousDataFields": "Land, App-Version, Geräteplattform, Sitzungsdauer, Nutzungshäufigkeit von Funktionen und Fehlerdiagnosen. Niemals werden Kundennamen, Bestellinhalte, Telefonnummern, E-Mails, Zahlungsdaten oder Personalpasswörter übertragen.",
     "anonymousDataTitle": "Anonyme Nutzungsdaten",
     "back": "Zurück",
-    "businessName": "Name des Unternehmens",
-    "businessNamePlaceholder": "Name des Restaurants",
+    "businessName": "Name des Geschäfts",
+    "businessNamePlaceholder": "Name des Geschäfts",
     "chooseCountry": "Ihr Land auswählen",
     "chooseCountryHint": "QualityTech POS verwendet Ihr Land, um die richtige Währung, das Steuerformat und die Demodaten auszuwählen.",
     "chooseLanguage": "Sprache wählen",
@@ -1908,7 +1949,7 @@
     "finedineDesc": "Tischverwaltung und nachträgliche Zahlung",
     "finedineDetails": "Am besten für Restaurants, die Gäste platzieren, Tische verwalten und Zahlungen nach dem Service einziehen.",
     "finedineLabel": "FineDine",
-    "flowSubtitle": "QualityTech POS ist ausschließlich für Restaurants. Wählen Sie das Abrechnungsmodell für diesen Standort.",
+    "flowSubtitle": "Wähle das Abrechnungsmodell für dieses Restaurant.",
     "flowTitle": "Restaurantablauf auswählen",
     "languageEnglish": "Englisch",
     "languagePersian": "Persisch",
@@ -1923,7 +1964,7 @@
     "noTaxId": "Keine Steuer-ID",
     "ownerEmail": "E-Mail des Inhabers",
     "ownerEmailDomainWarning": "Diese E-Mail-Domain empfängt möglicherweise keine E-Mails. Sie können fortfahren, aber wichtige Softwaremitteilungen und Nachrichten zur Kontowiederherstellung erreichen Sie möglicherweise nicht.",
-    "ownerEmailPlaceholder": "inhaber@restaurant.de",
+    "ownerEmailPlaceholder": "inhaber@geschaeft.de",
     "ownerName": "Name des Inhabers",
     "ownerNamePlaceholder": "Name des Inhabers",
     "ownerSubtitle": "Dieser erste Benutzer erhält vollen Inhaberzugriff auf diesem POS.",
@@ -1941,7 +1982,7 @@
     "setMasterPinTitle": "Master-PIN festlegen",
     "setupDataSubtitle": "Wählen Sie aus, wie viele Daten beim ersten Start erstellt werden sollen.",
     "setupDataTitle": "Einrichtungsdaten auswählen",
-    "tagline": "Erstellen Sie das Inhaberkonto und wählen Sie die Restauranteinrichtung.",
+    "tagline": "Erstelle das Inhaberkonto und wähle die Einrichtung des Geschäfts.",
     "terms": "Nutzungsbedingungen",
     "termsAnd": "und",
     "termsIntro": "Ich stimme den Nutzungsbedingungen von QualityTech POS zu",
@@ -1950,7 +1991,11 @@
     "welcome": "Willkommen",
     "featuresTitle": "Funktionen",
     "featuresSubtitle": "Wählen Sie, welche Teile der App dieses Geschäft nutzt.",
-    "featuresLaterHint": "Sie können dies jederzeit in den Einstellungen ändern."
+    "featuresLaterHint": "Sie können dies jederzeit in den Einstellungen ändern.",
+    "businessTypeTitle": "Welche Art von Geschäft ist es?",
+    "businessTypeSubtitle": "Davon hängt ab, welche Teile des Programms installiert werden.",
+    "restaurantDesc": "Tische, Küchendisplay, Küchenbons und Kellner-App.",
+    "supermarketDesc": "Nur Thekenverkauf: Barcodes, Produkte nach Gewicht und schnelles Kassieren. Keine Tische oder Küche."
   },
   "staff": {
     "addButton": "Personal hinzufügen",

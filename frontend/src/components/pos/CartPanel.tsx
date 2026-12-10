@@ -8,13 +8,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { useCartStore } from '@/store/cart';
 import { useHeldOrdersStore } from '@/store/held-orders';
-import { useAuthStore } from '@/store/auth';
 import { usePosSettingsStore } from '@/store/pos-settings';
 import { useTranslations, useLocale } from 'use-intl';
 import toast from 'react-hot-toast';
 import type { Table, Order, OrderItem, CartItem } from '@/lib/types';
 import { useFormatCurrency } from '@/hooks/useFormatCurrency';
 import { clampWeightPrecision, formatWeight, isWeighedProduct } from '@/lib/weight-input';
+import { useConfirm } from '@/hooks/use-confirm';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 interface Props {
   tables: Table[];
@@ -37,7 +38,6 @@ const orderTypeIcons = {
 export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem, variant = 'sidebar', existingOrder }: Props) {
   const cart = useCartStore();
   const heldOrders = useHeldOrdersStore();
-  const { currentTenant } = useAuthStore();
   const billingType = usePosSettingsStore((s) => s.billingType);
   const t = useTranslations('pos');
   const tCommon = useTranslations('common');
@@ -45,8 +45,9 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
   const locale = useLocale();
   const unitLabel = (unit: string | undefined) =>
     tProducts(`saleUnit${String(unit).charAt(0).toUpperCase()}${String(unit).slice(1)}` as never);
-  const isRestaurant = (currentTenant?.business_type ?? 'restaurant') === 'restaurant';
+  const { isRestaurant } = useBusinessFeatures();
   const fmt = useFormatCurrency();
+  const { confirm, ConfirmDialog } = useConfirm();
   const canHold = isRestaurant && cart.orderType === 'dine_in' && cart.tableId && cart.items.length > 0 && billingType === 'postpaid';
   // Coincide con `shouldTakePaymentNow` en pos/page.tsx: si el negocio cobra
   // por adelantado, este botón abre el cobro ahí mismo en vez de mandar el
@@ -74,14 +75,18 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
 
   const isDrawer = variant === 'drawer';
 
+  const handleClear = async () => {
+    if (await confirm(t('clearCartConfirm'), { confirmLabel: t('clearCart'), destructive: true })) cart.clearCart();
+  };
+
   return (
     <div className={
       isDrawer
         ? 'flex flex-col w-full'
         : 'w-full h-full bg-card rounded-xl border border-border dark:border-border flex flex-col shadow-sm'
     }>
-      {/* Order Type */}
-      <div className="p-3 border-b border-border dark:border-border space-y-2">
+      {/* Order Type — a counter store always sells takeaway, so it has nothing to pick. */}
+      {isRestaurant && <div className="p-3 border-b border-border dark:border-border space-y-2">
         <div className="flex gap-1 bg-muted rounded-lg p-1">
           {(['dine_in', 'takeaway', 'delivery', 'online'] as const)
             .filter((type) => isRestaurant || type !== 'dine_in')
@@ -152,7 +157,7 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
             />
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Cart Items — cabecera y pie ceden relleno para que la comanda, lo
           único que crece con el pedido, se lleve el alto libre. */}
@@ -178,81 +183,73 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
             <p className="mt-2 text-sm">{existingOrder ? t('addNewItemsAbove') : t('cartEmpty')}</p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border/60">
             {cart.items.map((item) => {
               const addonTotal = (item.addons || []).reduce(
                 (sum, a) => sum + (Number(a.price) || 0) * (Number(a.quantity) || 1), 0,
               );
               const lineTotal = (Number(item.product.price) + addonTotal) * Number(item.quantity);
+              const weighed = isWeighedProduct(item.product);
               return (
-              <div key={item.id} className="border-b border-border/60 pb-2 last:border-b-0 last:pb-0">
-                {/* Nombre, precio y controles en un solo renglón: apilarlos
-                    gastaba el doble de alto para la misma información. Si el
-                    carrito se angosta, el renglón se parte solo en dos. */}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <div className="flex min-w-36 flex-1 items-baseline gap-2">
-                    <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground" title={item.product.name}>
-                      {item.product.name}
-                    </p>
-                    <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                      {fmt(Number(item.product.price))}
-                      {isWeighedProduct(item.product) && `/${unitLabel(item.product.sale_unit)}`}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {onEditItem && !isWeighedProduct(item.product) && (
-                      <button
-                        onClick={() => onEditItem(item)}
-                        className="touch-target shrink-0 gap-1 rounded-full bg-amber-100 px-3 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-200 active:bg-amber-200"
-                      >
-                        <SquarePen size={12} />
-                        {tCommon('edit')}
-                      </button>
-                    )}
-                    {isWeighedProduct(item.product) ? (
-                      // Un contador de +1 saltaría de kilo en kilo: el peso se
-                      // corrige volviendo al teclado donde se escribió.
-                      <button
-                        onClick={() => onEditItem?.(item)}
-                        disabled={!onEditItem}
-                        className="touch-target shrink-0 gap-1 rounded-full bg-amber-100 px-3 text-sm font-semibold tabular-nums text-amber-700 transition-colors hover:bg-amber-200 active:bg-amber-200 disabled:opacity-70"
-                      >
-                        <SquarePen size={12} />
-                        {formatWeight(item.quantity, clampWeightPrecision(item.product.weight_precision), locale)}
-                        {' '}{unitLabel(item.product.sale_unit)}
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          onClick={() => cart.updateQuantity(item.id, item.quantity - 1)}
-                          className="touch-target rounded-full bg-muted transition-colors hover:bg-muted/70 active:bg-muted/70"
-                          aria-label={t('remove')}
-                        >
-                          <Minus size={16} />
-                        </button>
-                        <span className="w-6 text-center text-base font-semibold tabular-nums">{item.quantity}</span>
-                        <button
-                          onClick={() => cart.updateQuantity(item.id, item.quantity + 1)}
-                          className="touch-target rounded-full bg-muted transition-colors hover:bg-muted/70 active:bg-muted/70"
-                          aria-label={t('addItems')}
-                        >
-                          <Plus size={16} />
-                        </button>
-                      </>
-                    )}
-                    {/* Cantidad × precio (+ adicionales), para no obligar al
-                        cajero a hacer la cuenta de cabeza. */}
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                      {fmt(lineTotal)}
-                    </span>
+              <div key={item.id} className="py-2 first:pt-0 last:pb-0">
+                <div className="flex items-baseline gap-2">
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={item.product.name}>
+                    {item.product.name}
+                  </p>
+                  <span className="shrink-0 text-base font-bold tabular-nums text-foreground">{fmt(lineTotal)}</span>
+                </div>
+                <div className="mt-1 flex items-center gap-1.5">
+                  <span className="min-w-0 flex-1 truncate text-xs tabular-nums text-muted-foreground">
+                    {fmt(Number(item.product.price))}
+                    {weighed ? `/${unitLabel(item.product.sale_unit)}` : ` × ${item.quantity}`}
+                  </span>
+                  {onEditItem && !weighed && isRestaurant && (
                     <button
-                      onClick={() => cart.removeItem(item.id)}
-                      className="touch-target -me-2 shrink-0 rounded-full text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 active:bg-red-50"
-                      aria-label={t('remove')}
+                      onClick={() => onEditItem(item)}
+                      className="touch-target shrink-0 gap-1 rounded-full bg-amber-100 px-3 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-200 active:bg-amber-200"
                     >
-                      <Trash2 size={16} />
+                      <SquarePen size={12} />
+                      {tCommon('edit')}
                     </button>
-                  </div>
+                  )}
+                  {weighed ? (
+                    // Un contador de +1 saltaría de kilo en kilo: el peso se
+                    // corrige volviendo al teclado donde se escribió.
+                    <button
+                      onClick={() => onEditItem?.(item)}
+                      disabled={!onEditItem}
+                      className="touch-target shrink-0 gap-1 rounded-full bg-amber-100 px-3 text-sm font-semibold tabular-nums text-amber-700 transition-colors hover:bg-amber-200 active:bg-amber-200 disabled:opacity-70"
+                    >
+                      <SquarePen size={12} />
+                      {formatWeight(item.quantity, clampWeightPrecision(item.product.weight_precision), locale)}
+                      {' '}{unitLabel(item.product.sale_unit)}
+                    </button>
+                  ) : (
+                    <div className="flex shrink-0 items-center rounded-full bg-muted">
+                      <button
+                        onClick={() => cart.updateQuantity(item.id, item.quantity - 1)}
+                        className="touch-target rounded-full transition-colors hover:bg-muted-foreground/10"
+                        aria-label={t('remove')}
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <span className="w-7 text-center text-base font-bold tabular-nums">{item.quantity}</span>
+                      <button
+                        onClick={() => cart.updateQuantity(item.id, item.quantity + 1)}
+                        className="touch-target rounded-full transition-colors hover:bg-muted-foreground/10"
+                        aria-label={t('addItems')}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    onClick={() => cart.removeItem(item.id)}
+                    className="touch-target -me-2 shrink-0 rounded-full text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 active:bg-red-50"
+                    aria-label={t('remove')}
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 </div>
                 {(item.addons.length > 0 || item.special_instructions) && (
                   <div className="min-w-0">
@@ -275,8 +272,8 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
 
       {/* Cart Footer */}
       <div className="p-3 border-t border-border dark:border-border">
-        {/* Order Notes */}
-        {cart.items.length > 0 && (
+        {/* Order Notes — kitchen instructions, which a counter store has no use for. */}
+        {isRestaurant && cart.items.length > 0 && (
           <div className="mb-2">
             <textarea
               value={cart.orderNotes}
@@ -289,32 +286,39 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
             <p className="text-xs text-gray-400 text-end mt-0.5">{cart.orderNotes.length}/200</p>
           </div>
         )}
-        <div className="flex justify-between mb-1 text-sm">
-          <span className="text-muted-foreground">{t('items')}</span>
-          <span className="font-medium">{cart.itemCount()}</span>
-        </div>
-        <div className="flex justify-between mb-3 text-lg">
-          <span className="font-semibold text-foreground">{t('subtotal')}</span>
-          <span className="font-bold text-brand">
-            {fmt(cart.subtotal())}
-          </span>
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('subtotal')}</p>
+            <p className="text-xs text-muted-foreground">{t('itemCount', { count: cart.itemCount() })}</p>
+          </div>
+          <span className="text-3xl font-black tabular-nums text-foreground">{fmt(cart.subtotal())}</span>
         </div>
         <div className="flex gap-2">
+          {cart.items.length > 0 && (
+            <Button variant="outline" onClick={handleClear} className="h-14 px-4" title={t('clearCart')} aria-label={t('clearCart')}>
+              <Trash2 size={18} />
+            </Button>
+          )}
           {canHold && (
-            <Button variant="outline" onClick={handleHold} className="flex-1">
+            <Button variant="outline" onClick={handleHold} className="h-14 flex-1">
               <Pause size={14} className="me-1" /> {t('holdButton')}
             </Button>
           )}
           <Button
             onClick={onPlaceOrder}
             disabled={submitting || cart.items.length === 0}
-            className="flex-1"
+            className="h-14 flex-1 text-lg font-bold"
             size="lg"
           >
-            {submitting ? t('placing') : collectsPaymentNow ? t('pay') : t('placeOrderButton')}
+            {submitting
+              ? t('placing')
+              : collectsPaymentNow
+                ? cart.items.length > 0 ? `${t('pay')} · ${fmt(cart.subtotal())}` : t('pay')
+                : t('placeOrderButton')}
           </Button>
         </div>
       </div>
+      {ConfirmDialog}
     </div>
   );
 }

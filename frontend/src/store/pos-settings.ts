@@ -18,6 +18,9 @@ export type BillTemplate = CoreBillTemplate | (string & {});
 export interface PosSettingsState {
   showProductImages: boolean;
   customerMandatory: boolean;
+  // Per-item notes in the add-to-cart dialog. Null follows the business type:
+  // on for a restaurant (kitchen instructions), off for a counter store.
+  itemNotesEnabled: boolean | null;
   // Auto-advances phone to name when typed digits form a valid number.
   enforcePhoneLength: boolean;
   billingType: 'postpaid' | 'prepaid';
@@ -68,6 +71,7 @@ export interface PosSettingsState {
   // Actions
   setShowProductImages: (show: boolean) => void;
   setCustomerMandatory: (mandatory: boolean) => void;
+  setItemNotesEnabled: (enabled: boolean) => void;
   setEnforcePhoneLength: (enabled: boolean) => void;
   setLanguage: (lang: Language) => void;
   setPrinterPaperSize: (size: PaperSize) => void;
@@ -109,6 +113,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
     (set) => ({
       showProductImages: true,
       customerMandatory: false,
+      itemNotesEnabled: null,
       enforcePhoneLength: false,
       billingType: 'postpaid',
       tablesRequired: true,
@@ -153,6 +158,7 @@ export const usePosSettingsStore = create<PosSettingsState>()(
       // Actions
       setShowProductImages: (show) => set({ showProductImages: show }),
       setCustomerMandatory: (mandatory) => set({ customerMandatory: mandatory }),
+      setItemNotesEnabled: (enabled) => set({ itemNotesEnabled: enabled }),
       setEnforcePhoneLength: (enabled) => set({ enforcePhoneLength: enabled }),
       setLanguage: (language) => set({ language }),
       setPrinterPaperSize: (size) => set({ printerPaperSize: size }),

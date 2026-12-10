@@ -310,6 +310,60 @@ assert.equal(getCurrentSchemaVersion(), MIGRATIONS[MIGRATIONS.length - 1].versio
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 
+  // ── Supermarket setup ────────────────────────────────────────────────────
+  console.log('\n   Supermarket setup');
+  closeDatabase();
+  fs.rmSync(testDir, { recursive: true, force: true });
+  testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'flo-first-run-supermarket-'));
+  initDatabase();
+
+  const marketApi = express();
+  marketApi.use(express.json());
+  marketApi.use('/api/auth', authRoutes);
+  const marketServer = await listen(marketApi);
+  const marketBaseUrl = `http://127.0.0.1:${(marketServer.address() as { port: number }).port}/api/auth`;
+  try {
+    const marketBody = {
+      name: 'Market Owner', email: 'market@example.com', password: 'TestPass123',
+      business_type: 'supermarket', business_name: 'Supermercado La 14', terms_accepted: true,
+      country: 'CO', currency: 'COP', timezone: 'America/Bogota',
+    };
+    for (const [extra, label] of [
+      [{ business_type: 'salon' }, 'an unknown business type'],
+      [{ setup_profile: 'express' }, 'restaurant seed data for a supermarket'],
+      [{ service_model: 'finedine' }, 'table service for a supermarket'],
+      [{ features: { kds_enabled: true } }, 'a restaurant-only feature for a supermarket'],
+    ] as const) {
+      const rejected = await request(marketBaseUrl, '/setup/initialize', {
+        method: 'POST', body: JSON.stringify({ ...marketBody, ...extra }),
+      });
+      assert.equal(rejected.status, 400, `setup rejects ${label}`);
+      assert.equal(count('users'), 0, `no owner is created for ${label}`);
+    }
+
+    const market = await request(marketBaseUrl, '/setup/initialize', {
+      method: 'POST',
+      body: JSON.stringify({ ...marketBody, features: { purchases_enabled: true, kds_enabled: false } }),
+    });
+    assert.equal(market.status, 200, `supermarket setup succeeds (got ${market.status}, ${JSON.stringify(market.data)})`);
+    assert.equal(market.data.tenant.business_type, 'supermarket', 'the tenant reports the supermarket business type');
+    assert.equal(setting('business_type'), 'supermarket');
+    assert.equal(setting('setup_profile'), 'empty', 'a supermarket defaults to an empty catalogue');
+    assert.equal(setting('service_model'), 'qsr');
+    assert.equal(setting('billing_type'), 'prepaid');
+    assert.equal(setting('tables_required'), 'false');
+    assert.equal(count('products'), 0, 'no restaurant menu is seeded');
+    assert.equal(count('tables'), 0, 'no tables are seeded');
+    for (const key of ['kds_enabled', 'kot_printing_enabled', 'server_app_enabled', 'split_checks_enabled']) {
+      assert.equal(setting(key), 'false', `${key} is off for a supermarket`);
+    }
+    assert.equal(setting('purchases_enabled'), 'true', 'a chosen supermarket feature is enabled');
+    assert.equal(setting('cash_session_required'), 'true', 'an untouched supermarket feature keeps its default');
+    console.log('   ✓ supermarket setup starts empty, counter-only, with restaurant features off');
+  } finally {
+    await new Promise<void>((resolve) => marketServer.close(() => resolve()));
+  }
+
   // ── Cloud services opt-in during first-run setup (#128) ──────────────────
   // Exercises a second, independent fresh install so we can complete
   // /setup/initialize with cloud_sync_enabled: true — the DB above already

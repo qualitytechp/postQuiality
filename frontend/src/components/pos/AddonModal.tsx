@@ -22,6 +22,8 @@ interface Props {
   submitLabel?: (total: string) => string;
   /** Lets the caller return focus to its own product search after adding — e.g. to keep moving through products by keyboard. */
   onAdded?: () => void;
+  /** Per-item notes field; a counter store usually turns it off. */
+  showInstructions?: boolean;
 }
 
 function groupInitialAddons(addons: Addon[]): Record<string | number, Addon[]> {
@@ -37,7 +39,7 @@ function groupInitialAddons(addons: Addon[]): Record<string | number, Addon[]> {
 export default function AddonModal({
   product, onAdd, onClose,
   initialQuantity = 1, initialAddons = [], initialInstructions = '', mode = 'add',
-  submitLabel, onAdded,
+  submitLabel, onAdded, showInstructions = true,
 }: Props) {
   const t = useTranslations('pos');
   const tProducts = useTranslations('products');
@@ -152,7 +154,7 @@ export default function AddonModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-card rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col" onKeyDown={handleModalKeyDown}>
+      <div className={`bg-card rounded-2xl w-full max-h-[92vh] flex flex-col ${weighed ? 'max-w-2xl' : 'max-w-lg'}`} onKeyDown={handleModalKeyDown}>
         <div className="flex justify-between items-center p-5 border-b border-border">
           <div>
             <h2 className="text-lg font-bold text-foreground">{product.name}</h2>
@@ -311,7 +313,20 @@ export default function AddonModal({
             );
           })}
 
-          <div>
+          {/* The weight pad scrolls with the body: pinned to the footer it
+              outgrew short screens and pushed the confirm button out of view. */}
+          {weighed && (
+            <WeightPad
+              unit={String(product.sale_unit)}
+              precision={precision}
+              unitPrice={unitPrice}
+              value={weightInput}
+              onChange={setWeightInput}
+              onSubmit={handleAdd}
+            />
+          )}
+
+          {showInstructions && <div>
             <label className="block text-sm font-medium text-foreground mb-1">{t('specialInstructions')}</label>
             <input
               type="text"
@@ -322,22 +337,11 @@ export default function AddonModal({
               className="w-full min-h-11 px-3 py-2 text-sm border border-border rounded-lg outline-none focus:ring-2 focus:ring-brand"
             />
             <p className="text-xs text-gray-400 text-end mt-0.5">{instructions.length}/100</p>
-          </div>
+          </div>}
         </div>
 
         <div className="p-5 border-t border-border">
-          {weighed ? (
-            <div className="mb-4">
-              <WeightPad
-                unit={String(product.sale_unit)}
-                precision={precision}
-                unitPrice={unitPrice}
-                value={weightInput}
-                onChange={setWeightInput}
-                onSubmit={handleAdd}
-              />
-            </div>
-          ) : (
+          {!weighed && (
           <div className="flex items-center justify-center gap-4 mb-4">
             <button
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
@@ -367,7 +371,7 @@ export default function AddonModal({
             </button>
           </div>
           )}
-          <Button onClick={handleAdd} disabled={!isValid} className="w-full" size="lg">
+          <Button onClick={handleAdd} disabled={!isValid} className="w-full h-12 text-base font-bold" size="lg">
             {submitLabel
               ? submitLabel(fmt(itemTotal))
               : t(mode === 'edit' ? 'saveItemChanges' : 'addToCart', { total: fmt(itemTotal) })}

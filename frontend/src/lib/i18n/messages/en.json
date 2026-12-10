@@ -84,7 +84,8 @@
     "savedTo": "Backup saved to {path}"
   },
   "businessType": {
-    "restaurant": "Restaurant"
+    "restaurant": "Restaurant",
+    "supermarket": "Supermarket"
   },
   "common": {
     "active": "Active",
@@ -519,7 +520,34 @@
     "voidItemFailed": "Failed to void item",
     "voided": "Voided",
     "voidingItem": "Voiding...",
-    "whatsappFailed": "Failed to open WhatsApp"
+    "whatsappFailed": "Failed to open WhatsApp",
+    "itemStatusRefunded": "Refunded",
+    "partiallyRefunded": "Partially refunded",
+    "refundedBadge": "Refunded",
+    "refund": "Refund",
+    "refundTitle": "Refund · sale #{number}",
+    "refundSelectItems": "Choose which products, and how many, the customer is returning.",
+    "refundNothingLeft": "Nothing is left to refund on this sale.",
+    "refundSold": "Sold: {quantity}",
+    "refundAlreadyReturned": "already returned: {quantity}",
+    "refundQuantity": "Quantity to return",
+    "refundLess": "One less",
+    "refundMore": "One more",
+    "refundAll": "All",
+    "refundRestock": "Put back in stock",
+    "refundMethod": "Refund as",
+    "refundPin": "Manager or owner PIN",
+    "refundReasonPlaceholder": "Reason (optional): expired, damaged, exchange…",
+    "refundTotal": "Total to refund",
+    "refundProcessing": "Processing…",
+    "refundConfirm": "Refund {amount}",
+    "refundSuccess": "Refund recorded: {amount}",
+    "refundNothingSelected": "Choose at least one product to refund",
+    "refundPinRequired": "Enter the 4–6 digit PIN of a manager or the owner",
+    "refundPinInvalid": "Wrong PIN",
+    "refundTooManyAttempts": "Too many PIN attempts. Wait 15 minutes.",
+    "refundWindowExpired": "The refund window for this sale has passed. You can extend it in Settings.",
+    "refundFailed": "The refund could not be recorded"
   },
   "pos": {
     "addCustomer": "Add Customer",
@@ -748,7 +776,12 @@
     "continueWithoutCustomer": "Continue without a customer",
     "continueWithoutCustomerHint": "For a one-off sale. No history will be kept for this customer.",
     "registerRequired": "The register is closed. Open it to start selling.",
-    "registerRequiredAskCashier": "The register is closed. Ask a cashier or the owner to open it before selling."
+    "registerRequiredAskCashier": "The register is closed. Ask a cashier or the owner to open it before selling.",
+    "searchOrScan": "Scan a barcode or search a product…",
+    "cashReceived": "Received",
+    "amountMissing": "Missing",
+    "clearCart": "Clear sale",
+    "clearCartConfirm": "Remove every product from this sale?"
   },
   "printTest": {
     "amt": "Amt",
@@ -1851,7 +1884,15 @@
     "cashSessionRequired": "Require an open register",
     "cashSessionRequiredHint": "Without an open register, sales, payments, credit sales and refunds are blocked.",
     "cashSessionRequiredOn": "Open register is now required",
-    "cashSessionRequiredOff": "Open register is no longer required"
+    "cashSessionRequiredOff": "Open register is no longer required",
+    "itemNotes": "Notes per product",
+    "itemNotesHint": "When adding a product, ask for notes such as kitchen instructions. If off, products without add-ons go straight to the cart.",
+    "itemNotesOn": "Product notes enabled",
+    "itemNotesOff": "Product notes disabled",
+    "refundWindow": "Refund window (hours)",
+    "refundWindowHint": "How long after a sale refunds are accepted. 72 = 3 days; 720 = 30 days.",
+    "refundWindowSaved": "Refund window saved",
+    "refundWindowInvalid": "Enter a whole number of hours from 1 to 8760"
   },
   "setup": {
     "alreadyCompleted": "Setup has already been completed on this install. Redirecting to login…",
@@ -1860,8 +1901,8 @@
     "anonymousDataFields": "Country, app version, device platform, session duration, feature usage counts, and error diagnostics. Never your customer names, order contents, phone numbers, emails, payment details, or staff passwords.",
     "anonymousDataTitle": "Anonymous usage data",
     "back": "Back",
-    "businessName": "Restaurant Name",
-    "businessNamePlaceholder": "Restaurant name",
+    "businessName": "Business name",
+    "businessNamePlaceholder": "Business name",
     "chooseCountry": "Choose Your Country",
     "chooseCountryHint": "QualityTech POS uses your country to pick the right currency, tax format, and demo data.",
     "chooseLanguage": "Choose Your Language",
@@ -1908,7 +1949,7 @@
     "finedineDesc": "Table management and postpaid billing",
     "finedineDetails": "Best for restaurants that seat guests, manage tables, and collect payment after service.",
     "finedineLabel": "FineDine",
-    "flowSubtitle": "QualityTech POS is restaurant-only. Pick the billing model for this outlet.",
+    "flowSubtitle": "Pick the billing model for this restaurant.",
     "flowTitle": "Choose Restaurant Flow",
     "languageEnglish": "English",
     "languagePersian": "Persian",
@@ -1923,7 +1964,7 @@
     "noTaxId": "No tax id",
     "ownerEmail": "Owner Email",
     "ownerEmailDomainWarning": "This email domain may not receive mail. You can continue, but critical software notices and account recovery messages may not reach you.",
-    "ownerEmailPlaceholder": "owner@restaurant.com",
+    "ownerEmailPlaceholder": "owner@business.com",
     "ownerName": "Owner Name",
     "ownerNamePlaceholder": "Owner name",
     "ownerSubtitle": "This first user gets full owner access on this POS.",
@@ -1941,7 +1982,7 @@
     "setMasterPinTitle": "Set Master PIN",
     "setupDataSubtitle": "Select how much data should be created on first launch.",
     "setupDataTitle": "Choose Setup Data",
-    "tagline": "Create the owner account and choose the restaurant setup.",
+    "tagline": "Create the owner account and choose the business setup.",
     "terms": "Terms and Conditions",
     "termsAnd": "and",
     "termsIntro": "I agree to the QualityTech POS",
@@ -1950,7 +1991,11 @@
     "welcome": "Welcome to QualityTech POS",
     "featuresTitle": "Features",
     "featuresSubtitle": "Choose which parts of the app this business will use.",
-    "featuresLaterHint": "You can change this anytime from Settings."
+    "featuresLaterHint": "You can change this anytime from Settings.",
+    "businessTypeTitle": "What kind of business is it?",
+    "businessTypeSubtitle": "This decides which parts of the program are installed.",
+    "restaurantDesc": "Tables, kitchen display, kitchen tickets and waiter app.",
+    "supermarketDesc": "Counter sales only: barcodes, products by weight and fast checkout. No tables or kitchen."
   },
   "staff": {
     "addButton": "Add Staff",

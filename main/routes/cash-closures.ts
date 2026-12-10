@@ -41,6 +41,7 @@ import { getCurrencyMinorUnitFactor } from '../countries';
 import { getOrdersWithItemsForBills } from './bills';
 import { getHttpRequestSignal } from '../shutdown';
 import { getOpenCashSession } from './cash-sessions';
+import { autoBackup } from '../services/auto-backup';
 import {
   DisplayTaxComponent,
   aggregateTaxComponents,
@@ -647,6 +648,8 @@ router.post('/', requireRole(...ROLE_ACCESS.owner), (req: Request, res: Response
     });
 
     res.status(201).json({ zReport: result });
+    // Closing the register is the end of the business day.
+    void autoBackup.runClosing();
   } catch (error: any) {
     const status = error.statusCode || 500;
     if (status === 500) console.error('[CashClosures] Internal error:', error);

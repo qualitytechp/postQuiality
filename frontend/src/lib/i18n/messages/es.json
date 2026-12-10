@@ -84,7 +84,8 @@
     "savedTo": "Respaldo guardado en {path}"
   },
   "businessType": {
-    "restaurant": "Restaurante"
+    "restaurant": "Restaurante",
+    "supermarket": "Supermercado"
   },
   "common": {
     "active": "Activo",
@@ -519,7 +520,34 @@
     "voidItemFailed": "No se pudo anular el ítem",
     "voided": "Anulado",
     "voidingItem": "Anulando...",
-    "whatsappFailed": "No se pudo abrir WhatsApp"
+    "whatsappFailed": "No se pudo abrir WhatsApp",
+    "itemStatusRefunded": "Devuelto",
+    "partiallyRefunded": "Devolución parcial",
+    "refundedBadge": "Devuelto",
+    "refund": "Devolver",
+    "refundTitle": "Devolución · venta #{number}",
+    "refundSelectItems": "Elija qué productos y cuántos devuelve el cliente.",
+    "refundNothingLeft": "A esta venta ya no le queda nada por devolver.",
+    "refundSold": "Vendido: {quantity}",
+    "refundAlreadyReturned": "ya devuelto: {quantity}",
+    "refundQuantity": "Cantidad a devolver",
+    "refundLess": "Uno menos",
+    "refundMore": "Uno más",
+    "refundAll": "Todo",
+    "refundRestock": "Devolver al inventario",
+    "refundMethod": "Devolver en",
+    "refundPin": "PIN de gerente o dueño",
+    "refundReasonPlaceholder": "Motivo (opcional): vencido, dañado, cambio…",
+    "refundTotal": "Total a devolver",
+    "refundProcessing": "Procesando…",
+    "refundConfirm": "Devolver {amount}",
+    "refundSuccess": "Devolución registrada: {amount}",
+    "refundNothingSelected": "Elija al menos un producto para devolver",
+    "refundPinRequired": "Escriba el PIN de 4 a 6 dígitos de un gerente o del dueño",
+    "refundPinInvalid": "PIN incorrecto",
+    "refundTooManyAttempts": "Demasiados intentos de PIN. Espere 15 minutos.",
+    "refundWindowExpired": "Se venció el plazo para devolver esta venta. Puede ampliarlo en Configuración.",
+    "refundFailed": "No se pudo registrar la devolución"
   },
   "pos": {
     "addCustomer": "Agregar Cliente",
@@ -547,7 +575,7 @@
     "cart": "Carrito",
     "cartEmpty": "El carrito está vacío",
     "changeReturned": "Vuelto",
-    "checkout": "Checkout",
+    "checkout": "Cobro",
     "checkoutInstead": "Pagar igual",
     "close": "Cerrar",
     "confirmPaymentAmount": "Confirmar pago · {amount}",
@@ -748,7 +776,12 @@
     "continueWithoutCustomer": "Continuar sin cliente",
     "continueWithoutCustomerHint": "Para una venta ocasional. No quedará historial de este cliente.",
     "registerRequired": "La caja está cerrada. Ábrala para poder vender.",
-    "registerRequiredAskCashier": "La caja está cerrada. Pida a un cajero o al administrador que la abra para poder vender."
+    "registerRequiredAskCashier": "La caja está cerrada. Pida a un cajero o al administrador que la abra para poder vender.",
+    "searchOrScan": "Escanee el código o busque un producto…",
+    "cashReceived": "Recibido",
+    "amountMissing": "Falta",
+    "clearCart": "Vaciar venta",
+    "clearCartConfirm": "¿Quitar todos los productos de esta venta?"
   },
   "printTest": {
     "amt": "Total",
@@ -1851,7 +1884,15 @@
     "cashSessionRequired": "Apertura de caja obligatoria",
     "cashSessionRequiredHint": "Sin una caja abierta no se pueden crear ventas, cobros, fiados ni devoluciones.",
     "cashSessionRequiredOn": "Apertura de caja obligatoria activada",
-    "cashSessionRequiredOff": "Apertura de caja obligatoria desactivada"
+    "cashSessionRequiredOff": "Apertura de caja obligatoria desactivada",
+    "itemNotes": "Observaciones por producto",
+    "itemNotesHint": "Al agregar un producto, pedir observaciones (por ejemplo, instrucciones para cocina). Si está apagado, los productos sin adiciones pasan directo al carrito.",
+    "itemNotesOn": "Observaciones por producto activadas",
+    "itemNotesOff": "Observaciones por producto desactivadas",
+    "refundWindow": "Plazo para devoluciones (horas)",
+    "refundWindowHint": "Cuánto tiempo después de una venta se aceptan devoluciones. 72 = 3 días; 720 = 30 días.",
+    "refundWindowSaved": "Plazo de devoluciones guardado",
+    "refundWindowInvalid": "Escriba un número entero de horas entre 1 y 8760"
   },
   "setup": {
     "alreadyCompleted": "La configuración ya se completó en esta instalación. Redirigiendo al inicio de sesión…",
@@ -1860,8 +1901,8 @@
     "anonymousDataFields": "País, versión de la app, plataforma del dispositivo, duración de sesión, conteos de uso de funciones y diagnósticos de errores. Nunca los nombres de tus clientes, el contenido de los pedidos, teléfonos, correos, datos de pago ni contraseñas del personal.",
     "anonymousDataTitle": "Datos anónimos de uso",
     "back": "Atrás",
-    "businessName": "Nombre del Restaurante",
-    "businessNamePlaceholder": "Nombre del restaurante",
+    "businessName": "Nombre del negocio",
+    "businessNamePlaceholder": "Nombre del negocio",
     "chooseCountry": "Elegí tu país",
     "chooseCountryHint": "QualityTech POS usa tu país para definir la moneda, el formato fiscal y los datos de demo.",
     "chooseLanguage": "Elegí tu idioma",
@@ -1908,7 +1949,7 @@
     "finedineDesc": "Gestión de mesas y facturación postpaga",
     "finedineDetails": "Ideal para restaurantes que acomodan a los clientes, gestionan mesas y cobran después del servicio.",
     "finedineLabel": "FineDine",
-    "flowSubtitle": "QualityTech POS es solo para restaurantes. Elegí el modelo de cobro del local.",
+    "flowSubtitle": "Elegí el modelo de cobro del restaurante.",
     "flowTitle": "Elegí el Modelo de Servicio",
     "languageEnglish": "Inglés",
     "languagePersian": "Persiano",
@@ -1923,7 +1964,7 @@
     "noTaxId": "Sin ID fiscal",
     "ownerEmail": "Correo del Propietario",
     "ownerEmailDomainWarning": "Es posible que este dominio de correo no reciba mensajes. Podés continuar, pero podrían no llegarte avisos críticos del software ni mensajes de recuperación de cuenta.",
-    "ownerEmailPlaceholder": "propietario@restaurante.com",
+    "ownerEmailPlaceholder": "propietario@negocio.com",
     "ownerName": "Nombre del Propietario",
     "ownerNamePlaceholder": "Nombre del propietario",
     "ownerSubtitle": "Este primer usuario tendrá acceso total como propietario del POS.",
@@ -1941,7 +1982,7 @@
     "setMasterPinTitle": "Configurar PIN Maestro",
     "setupDataSubtitle": "Cuántos datos querés crear en el primer inicio.",
     "setupDataTitle": "Elegí los Datos Iniciales",
-    "tagline": "Crea la cuenta del propietario y elegí la configuración del restaurante.",
+    "tagline": "Crea la cuenta del propietario y elegí la configuración del negocio.",
     "terms": "Términos y Condiciones",
     "termsAnd": "y",
     "termsIntro": "Acepto los",
@@ -1950,7 +1991,11 @@
     "welcome": "Bienvenido a QualityTech POS",
     "featuresTitle": "Funcionalidades",
     "featuresSubtitle": "Elija qué partes del programa quiere usar en este negocio.",
-    "featuresLaterHint": "Puede cambiar esto cuando quiera desde Ajustes."
+    "featuresLaterHint": "Puede cambiar esto cuando quiera desde Ajustes.",
+    "businessTypeTitle": "¿Qué tipo de negocio es?",
+    "businessTypeSubtitle": "Esto define qué partes del programa se instalan.",
+    "restaurantDesc": "Mesas, pantalla de cocina, comandas y app de meseros.",
+    "supermarketDesc": "Solo venta en mostrador: códigos de barras, productos por peso y cobro rápido. Sin mesas ni cocina."
   },
   "staff": {
     "addButton": "Agregar Personal",

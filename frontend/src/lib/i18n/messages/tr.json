@@ -84,7 +84,8 @@
     "savedTo": "Yedek dosyası kaydedildi: {path}"
   },
   "businessType": {
-    "restaurant": "Restoran & Kafe"
+    "restaurant": "Restoran & Kafe",
+    "supermarket": "Süpermarket"
   },
   "common": {
     "active": "Aktif",
@@ -519,7 +520,34 @@
     "voidItemFailed": "Ürün iptal edilemedi",
     "voided": "İptal Edildi",
     "voidingItem": "İptal ediliyor...",
-    "whatsappFailed": "WhatsApp gönderimi başarısız"
+    "whatsappFailed": "WhatsApp gönderimi başarısız",
+    "itemStatusRefunded": "İade edildi",
+    "partiallyRefunded": "Kısmen iade",
+    "refundedBadge": "İade edildi",
+    "refund": "İade et",
+    "refundTitle": "İade · satış #{number}",
+    "refundSelectItems": "Müşterinin hangi üründen kaç tane iade ettiğini seçin.",
+    "refundNothingLeft": "Bu satışta iade edilecek bir şey kalmadı.",
+    "refundSold": "Satılan: {quantity}",
+    "refundAlreadyReturned": "zaten iade: {quantity}",
+    "refundQuantity": "İade miktarı",
+    "refundLess": "Bir eksik",
+    "refundMore": "Bir fazla",
+    "refundAll": "Tümü",
+    "refundRestock": "Stoğa geri koy",
+    "refundMethod": "İade yöntemi",
+    "refundPin": "Müdür veya sahip PIN’i",
+    "refundReasonPlaceholder": "Neden (isteğe bağlı): süresi geçmiş, hasarlı, değişim…",
+    "refundTotal": "İade toplamı",
+    "refundProcessing": "İşleniyor…",
+    "refundConfirm": "{amount} iade et",
+    "refundSuccess": "İade kaydedildi: {amount}",
+    "refundNothingSelected": "İade için en az bir ürün seçin",
+    "refundPinRequired": "Bir müdürün veya sahibin 4–6 haneli PIN’ini girin",
+    "refundPinInvalid": "Yanlış PIN",
+    "refundTooManyAttempts": "Çok fazla PIN denemesi. 15 dakika bekleyin.",
+    "refundWindowExpired": "Bu satışın iade süresi doldu. Ayarlar’dan uzatabilirsiniz.",
+    "refundFailed": "İade kaydedilemedi"
   },
   "pos": {
     "addCustomer": "Müşteri Ekle",
@@ -748,7 +776,12 @@
     "continueWithoutCustomer": "Müşterisiz devam et",
     "continueWithoutCustomerHint": "Tek seferlik bir satış için. Bu müşteri için geçmiş tutulmayacak.",
     "registerRequired": "Kasa kapalı. Satış yapmak için kasayı açın.",
-    "registerRequiredAskCashier": "Kasa kapalı. Satıştan önce bir kasiyerden veya işletme sahibinden kasayı açmasını isteyin."
+    "registerRequiredAskCashier": "Kasa kapalı. Satıştan önce bir kasiyerden veya işletme sahibinden kasayı açmasını isteyin.",
+    "searchOrScan": "Barkod okutun veya ürün arayın…",
+    "cashReceived": "Alınan",
+    "amountMissing": "Eksik",
+    "clearCart": "Satışı temizle",
+    "clearCartConfirm": "Bu satıştaki tüm ürünler kaldırılsın mı?"
   },
   "printTest": {
     "amt": "Tutar",
@@ -1851,7 +1884,15 @@
     "cashSessionRequired": "Açık kasa zorunlu",
     "cashSessionRequiredHint": "Açık kasa olmadan satışlar, ödemeler, veresiye satışlar ve iadeler engellenir.",
     "cashSessionRequiredOn": "Açık kasa artık zorunlu",
-    "cashSessionRequiredOff": "Açık kasa artık zorunlu değil"
+    "cashSessionRequiredOff": "Açık kasa artık zorunlu değil",
+    "itemNotes": "Ürün başına not",
+    "itemNotesHint": "Ürün eklerken mutfak talimatı gibi not sor. Kapalıysa eklentisi olmayan ürünler doğrudan sepete gider.",
+    "itemNotesOn": "Ürün notları açıldı",
+    "itemNotesOff": "Ürün notları kapatıldı",
+    "refundWindow": "İade süresi (saat)",
+    "refundWindowHint": "Satıştan sonra ne kadar süre iade kabul edilir. 72 = 3 gün; 720 = 30 gün.",
+    "refundWindowSaved": "İade süresi kaydedildi",
+    "refundWindowInvalid": "1 ile 8760 arasında tam sayı saat girin"
   },
   "setup": {
     "alreadyCompleted": "Kurulum bu cihazda zaten tamamlandı. Giriş ekranına yönlendiriliyorsunuz…",
@@ -1860,8 +1901,8 @@
     "anonymousDataFields": "Ülke, uygulama sürümü, cihaz platformu, oturum süresi ve hata tanılama kayıtları. Asla müşteri adları, telefonları, sipariş içerikleri veya şifreler gönderilmez.",
     "anonymousDataTitle": "Anonim Kullanım Verileri",
     "back": "Geri",
-    "businessName": "Restoran / İşletme Adı",
-    "businessNamePlaceholder": "İşletmenizin adı",
+    "businessName": "İşletme adı",
+    "businessNamePlaceholder": "İşletme adı",
     "chooseCountry": "Ülkenizi Seçin",
     "chooseCountryHint": "QualityTech POS doğru para birimini, vergi formatını ve demo verilerini seçmek için ülkenizi kullanır.",
     "chooseLanguage": "Dilinizi Seçin",
@@ -1908,7 +1949,7 @@
     "finedineDesc": "Masa yönetimi ve adisyonlu servis",
     "finedineDetails": "Misafirlerin masaya oturduğu, adisyon açılan ve ödemenin servisten sonra alındığı restoranlar için en iyisidir.",
     "finedineLabel": "Masa Servisi (FineDine)",
-    "flowSubtitle": "QualityTech POS yalnızca restoran ve kafelere özeldir. Bu şube için çalışma modelini seçin.",
+    "flowSubtitle": "Bu restoran için ödeme modelini seçin.",
     "flowTitle": "Restoran Servis Modelini Seçin",
     "languageEnglish": "İngilizce",
     "languagePersian": "Farsça",
@@ -1923,7 +1964,7 @@
     "noTaxId": "Vergi numarası yok",
     "ownerEmail": "Yönetici E-posta",
     "ownerEmailDomainWarning": "Bu e-posta alan adı posta alamayabilir. Devam edebilirsiniz ancak kritik yazılım bildirimleri ulaşmayabilir.",
-    "ownerEmailPlaceholder": "yonetici@restoran.com",
+    "ownerEmailPlaceholder": "sahip@isletme.com",
     "ownerName": "Yönetici Adı",
     "ownerNamePlaceholder": "Adınız ve Soyadınız",
     "ownerSubtitle": "Bu ilk kullanıcı POS sisteminde tam yönetici yetkisine sahip olacaktır.",
@@ -1941,7 +1982,7 @@
     "setMasterPinTitle": "Yönetici Ana PIN Kodunu Belirleyin",
     "setupDataSubtitle": "İlk açılışta ne kadar örnek veri oluşturulacağını seçin.",
     "setupDataTitle": "Kurulum Verilerini Seçin",
-    "tagline": "Yönetici hesabını oluşturun ve restoran kurulumunuzu tamamlayın.",
+    "tagline": "Sahip hesabını oluşturun ve işletme kurulumunu seçin.",
     "terms": "QualityTech POS'yi kullanarak yerel veri saklama ilkelerini kabul etmiş olursunuz.",
     "termsAnd": "ve",
     "termsIntro": "QualityTech POS kullanım koşullarını kabul ediyorum",
@@ -1950,7 +1991,11 @@
     "welcome": "QualityTech POS'ye Hoş Geldiniz",
     "featuresTitle": "Özellikler",
     "featuresSubtitle": "Bu işletmenin uygulamanın hangi bölümlerini kullanacağını seçin.",
-    "featuresLaterHint": "Bunu istediğiniz zaman Ayarlar’dan değiştirebilirsiniz."
+    "featuresLaterHint": "Bunu istediğiniz zaman Ayarlar’dan değiştirebilirsiniz.",
+    "businessTypeTitle": "İşletmenizin türü nedir?",
+    "businessTypeSubtitle": "Programın hangi bölümlerinin kurulacağını belirler.",
+    "restaurantDesc": "Masalar, mutfak ekranı, mutfak fişleri ve garson uygulaması.",
+    "supermarketDesc": "Yalnızca tezgâh satışı: barkod, tartılı ürünler ve hızlı ödeme. Masa veya mutfak yok."
   },
   "staff": {
     "addButton": "Personel Ekle",

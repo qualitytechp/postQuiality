@@ -13,7 +13,7 @@ import { cloudSync, DEFAULT_CLOUD_SERVER_URL, normalizeCloudServerUrl } from '..
 import { asyncHandler } from '../middleware/async-handler';
 import { normalizeOptionalPhone } from '../lib/phone';
 import { isSyntacticallyValidCurrencyCode } from '../../shared/print/currency';
-import { resolveSetupFeatures } from '../../shared/setup-features';
+import { BUSINESS_TYPES, isBusinessType, resolveSetupFeatures } from '../../shared/setup-features';
 
 const router = Router();
 
@@ -32,7 +32,6 @@ function dialCodeFor(country: string | undefined): string {
 }
 
 const INITIAL_ADMIN_ROLE = 'owner';
-const VALID_BUSINESS_TYPES = new Set(['restaurant']);
 const VALID_SETUP_PROFILES = new Set(['empty', 'express', 'demo']);
 const VALID_SERVICE_MODELS = new Set(['qsr', 'finedine']);
 const LOCAL_SETUP_HOSTS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -878,7 +877,7 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
       name,
       password,
       business_type = 'restaurant',
-      setup_profile = 'express',
+      setup_profile,
       service_model = 'qsr',
       language,
       business_name,
@@ -904,7 +903,9 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
     const email = normalizeEmail(req.body.email);
     const displayName = String(name || '').trim();
     const normalizedBusinessType = String(business_type || 'restaurant').trim();
-    const normalizedSetupProfile = String(setup_profile || 'express').trim().toLowerCase();
+    const isSupermarket = normalizedBusinessType === 'supermarket';
+    // Express and demo seed restaurant menus, so a supermarket starts empty.
+    const normalizedSetupProfile = String(setup_profile || (isSupermarket ? 'empty' : 'express')).trim().toLowerCase();
     const normalizedServiceModel = String(service_model || 'qsr').trim().toLowerCase();
     const normalizedCurrency = typeof currency === 'string' ? currency.trim().toUpperCase() : currency;
     if (!isSyntacticallyValidCurrencyCode(normalizedCurrency)) {
@@ -913,7 +914,7 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
     if (!isValidTimeZone(timezone)) {
       return res.status(400).json({ error: 'Invalid timezone' });
     }
-    const features = resolveSetupFeatures(req.body.features);
+    const features = resolveSetupFeatures(req.body.features, isBusinessType(normalizedBusinessType) ? normalizedBusinessType : 'restaurant');
     if (!features.ok) {
       return res.status(400).json({ error: features.error });
     }
@@ -949,8 +950,8 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
       return res.status(400).json({ error: 'A 4-digit Master PIN is required to complete setup' });
     }
 
-    if (!VALID_BUSINESS_TYPES.has(normalizedBusinessType)) {
-      return res.status(400).json({ error: `${BRAND.productName} setup only supports restaurant businesses` });
+    if (!isBusinessType(normalizedBusinessType)) {
+      return res.status(400).json({ error: `${BRAND.productName} setup supports: ${BUSINESS_TYPES.join(', ')}` });
     }
 
     if (!VALID_SETUP_PROFILES.has(normalizedSetupProfile)) {
@@ -959,6 +960,10 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
 
     if (!VALID_SERVICE_MODELS.has(normalizedServiceModel)) {
       return res.status(400).json({ error: 'Invalid service model' });
+    }
+
+    if (isSupermarket && (normalizedSetupProfile !== 'empty' || normalizedServiceModel !== 'qsr')) {
+      return res.status(400).json({ error: 'A supermarket starts with an empty catalogue and counter service' });
     }
 
     // New installs start with cloud coordination enabled.

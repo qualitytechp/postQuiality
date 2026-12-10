@@ -77,6 +77,7 @@ const { startKdsServer, stopKdsServer, getKdsPort } = require('./dist/main/kds-s
 const { startServerApp, stopServerApp, getServerAppPort } = require('./dist/main/server-app');
 const { shutdown: shutdownWhatsApp, requestShutdown: requestWhatsAppShutdown } = require('./dist/main/services/whatsapp');
 const { startStandaloneServers } = require('./dist/main/standalone-startup');
+const { autoBackup } = require('./dist/main/services/auto-backup');
 
 let exitRequested = false;
 let shutdownRequested = false;
@@ -86,6 +87,7 @@ const requestShutdown = createExitCodeAwareShutdown(async () => {
   try { await stopServerApp(); } catch (err) { console.error('[DevServer] Server App shutdown failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
   try { await stopServer(); } catch (err) { console.error('[DevServer] Main server shutdown failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
   try { await stopKdsServer(); } catch (err) { console.error('[DevServer] KDS server shutdown failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
+  try { await autoBackup.stop(); } catch (err) { console.error('[DevServer] Auto backup shutdown failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
   try { await shutdownWhatsApp(); } catch (err) { console.error('[DevServer] WhatsApp shutdown failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
   try { await waitForHttpShutdownWork(); } catch (err) { console.error('[DevServer] HTTP handler cleanup failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
   try { beginDatabaseShutdown(); await waitForDatabaseRequests(); } catch (err) { console.error('[DevServer] Database request drain failed:', err); cleanupFailed = true; databaseBlocked = true; if (isShutdownTimeout(err)) throw err; }
@@ -138,6 +140,7 @@ process.on('unhandledRejection', (err) => {
       startServerApp,
       isShutdownRequested: () => shutdownRequested,
     });
+    autoBackup.start();
 
     console.log(`[DevServer] ✅ Main API running on http://localhost:${getServerPort()}`);
     console.log(`[DevServer] ✅ KDS Server running on http://localhost:${getKdsPort()}`);

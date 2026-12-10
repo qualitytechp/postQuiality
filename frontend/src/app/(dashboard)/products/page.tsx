@@ -18,6 +18,7 @@ import { useConfirm } from '@/hooks/use-confirm';
 import { nameToColor } from '@/lib/image-utils';
 import { useTranslations, type AppConfig } from 'use-intl';
 import { ROLE_ACCESS, hasRole } from '@shared/role-permissions';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 type PosKey = keyof AppConfig['Messages']['pos'];
 type ProductsKey = keyof AppConfig['Messages']['products'];
@@ -218,7 +219,7 @@ export default function ProductsPage() {
 
   const formatPercent = (value: number): string =>
     new Intl.NumberFormat(percentLocale, { maximumFractionDigits: 1 }).format(value) + ' %';
-  const isRestaurant = (currentTenant?.business_type ?? 'restaurant') === 'restaurant';
+  const { isRestaurant } = useBusinessFeatures();
   const isOwnerOrManager = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
   const minorFactor = getCurrencyMinorUnitFactor(currentTenant?.currency || 'INR');
 

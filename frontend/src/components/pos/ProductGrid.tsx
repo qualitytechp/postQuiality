@@ -88,9 +88,13 @@ export default function ProductGrid({
     return fromCart;
   }, [cart.items, quantities]);
 
+  const query = search.trim().toLowerCase();
   const filtered = products.filter((p) => {
     const matchCat = !selectedCategory || p.category_id === selectedCategory;
-    const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = !query
+      || p.name.toLowerCase().includes(query)
+      || (!!p.barcode && p.barcode.includes(query))
+      || (!!p.sku && p.sku.toLowerCase().includes(query));
     return matchCat && matchSearch;
   });
 
@@ -98,7 +102,7 @@ export default function ProductGrid({
     <div data-testid="pos-product-grid" className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
       <div className="shrink-0 mb-3">
         <div className="relative mb-2">
-          <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
@@ -120,8 +124,8 @@ export default function ProductGrid({
                 setSearch('');
               }
             }}
-            placeholder={t('searchProducts')}
-            className="w-full ps-9 pe-16 py-2 bg-card border border-border rounded-xl focus:border-brand outline-none transition-colors text-sm"
+            placeholder={t('searchOrScan')}
+            className="w-full h-12 ps-10 pe-16 bg-card border-2 border-border rounded-xl focus:border-brand outline-none transition-colors text-base"
           />
           {!search && (
             <kbd className="absolute end-2.5 top-1/2 -translate-y-1/2 hidden md:block text-[10px] font-medium text-muted-foreground bg-muted border border-border rounded px-1.5 py-0.5 pointer-events-none">
@@ -129,10 +133,12 @@ export default function ProductGrid({
             </kbd>
           )}
         </div>
-        <div className="flex flex-wrap gap-2 pb-1">
+        {/* Una sola fila desplazable: con muchas categorías, partirlas en
+            renglones le quitaba alto a la grilla de productos. */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
           <button
             onClick={() => setSelectedCategory(null)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+            className={`shrink-0 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
               !selectedCategory ? 'bg-brand text-white' : 'bg-card text-foreground border border-border hover:bg-muted'
             }`}
           >
@@ -145,7 +151,7 @@ export default function ProductGrid({
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                className={`shrink-0 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                   isSelected
                     ? colorClasses
                       ? `${colorClasses.activeBg} ${colorClasses.activeText}`

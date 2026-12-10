@@ -36,9 +36,11 @@ import { useSupportTicketStatus } from '@/hooks/useSupportTicketStatus';
 import { useSupportDiagnosticsPreview } from '@/hooks/useSupportDiagnosticsPreview';
 import { getCurrencySymbol, getCountryByCode } from '@/lib/countries';
 import { resolveScannedProduct } from '@/lib/scale-barcode';
+import { isWeighedProduct } from '@/lib/weight-input';
 import { OpenRegisterModal } from '@/components/dashboard/OpenRegisterModal';
 import { CASH_SESSION_REQUIRED_EVENT } from '@/lib/api';
 import { hasRole, ROLE_ACCESS } from '@shared/role-permissions';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 import {
   buildAppendItemsFingerprint,
   clearAppendAttempt,
@@ -75,7 +77,8 @@ interface PrepaidAttempt {
 
 export default function POSPage() {
   const { currentTenant, user } = useAuthStore();
-  const isRestaurant = (currentTenant?.business_type ?? 'restaurant') === 'restaurant';
+  const { isRestaurant } = useBusinessFeatures();
+  const itemNotesEnabled = usePosSettingsStore((s) => s.itemNotesEnabled) ?? isRestaurant;
   const cart = useCartStore();
   const heldOrders = useHeldOrdersStore();
   const { customerMandatory, autoPrintKot, autoPrintBill, billingType, tablesRequired, kotPrintingEnabled, setBillingType, setTablesRequired, setKotPrintingEnabled } = usePosSettingsStore();
@@ -291,6 +294,12 @@ export default function POSPage() {
       toast.error(formatKotErrorToast(msg, t('kotPrintFailed')));
     }
   };
+
+  // The cart starts (and resets to) dine-in, which a counter store never offers.
+  const { orderType, setOrderType } = cart;
+  useEffect(() => {
+    if (!isRestaurant && orderType === 'dine_in') setOrderType('takeaway');
+  }, [isRestaurant, orderType, setOrderType]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -516,7 +525,14 @@ export default function POSPage() {
   const canOpenRegister = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManagerCashier);
 
   const handleProductClick = (product: Product) => {
-    // Always open modal so user can add notes and adjust quantity
+    // With nothing to choose — no add-ons, no weight, no notes — a dialog would
+    // only ask for the quantity, which the cart stepper already covers.
+    if (!itemNotesEnabled && !isWeighedProduct(product) && !product.addon_groups?.length) {
+      cart.addItem(product, 1);
+      setSearch('');
+      productSearchRef.current?.focus();
+      return;
+    }
     setAddonProduct(product);
   };
 
@@ -1208,6 +1224,7 @@ export default function POSPage() {
           product={addonProduct}
           currency={currency}
           onAdd={handleAddonAdd}
+          showInstructions={itemNotesEnabled}
           onClose={() => setAddonProduct(null)}
           // Confirming with Enter closes this modal and hands focus straight
           // back to the search box, so the next product can be typed without
@@ -1225,6 +1242,7 @@ export default function POSPage() {
           initialAddons={editingCartItem.addons}
           initialInstructions={editingCartItem.special_instructions}
           onAdd={handleEditItemSave}
+          showInstructions={itemNotesEnabled}
           onClose={() => setEditingCartItem(null)}
         />
       )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { X, Sparkles, ArrowLeftRight, CheckCircle2, Percent, Wallet, ChevronDown } from 'lucide-react';
+import { X, Sparkles, Percent, Wallet, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
 import { useCartStore } from '@/store/cart';
@@ -18,6 +18,7 @@ import { getCountryByCode, getCurrencyMinorUnitFactor } from '@/lib/countries';
 import { getDiscountInputStep, normalizeFixedDiscountValue } from '@/lib/currency-input';
 import { CurrencyTouchNumberPad } from '@/components/pos/TouchNumberPad';
 import CustomerSearch from '@/components/pos/CustomerSearch';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 import {
   defaultDiscountTypeForMode,
   isDiscountTypeAllowed,
@@ -47,6 +48,17 @@ interface Props {
   currency: string;
   onClose: () => void;
   onConfirm: (payments: PrepaidPayment[], walletAmount: number, discount: PrepaidDiscount | null) => void;
+}
+
+/** Round amounts a customer is likely to hand over in cash, just above what is due. */
+function cashSuggestions(due: number): number[] {
+  const base = 10 ** Math.max(0, Math.floor(Math.log10(due)) - 1);
+  const amounts = new Set<number>();
+  for (const multiple of [1, 2, 5, 10, 20, 50, 100]) {
+    const amount = Math.ceil(due / (base * multiple)) * base * multiple;
+    if (amount > due) amounts.add(amount);
+  }
+  return [...amounts].sort((a, b) => a - b).slice(0, 5);
 }
 
 // Loyalty points are 1:1 with currency units. Must match LOYALTY_REDEMPTION_RATE in main/routes/bills.ts.
@@ -88,6 +100,7 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
   const unitAdapter = useCurrencyUnitAdapter();
   const { toDisplay: toDisplayUnit, toStored: toStoredUnit, label: inputCurrencyLabel, step: inputCurrencyStep, formatInput } = unitAdapter;
   const { currentTenant } = useAuthStore();
+  const { isRestaurant } = useBusinessFeatures();
   const currencyCode =
     currentTenant?.currency ||
     (currentTenant?.country ? getCountryByCode(currentTenant.country)?.currency : undefined) ||
@@ -347,7 +360,10 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
         index === activeTarget.index ? sum : sum + toStoredUnit(parseFloat(payment.amount) || 0)
       ), walletAmt);
       const dueDisplay = toDisplayUnit(Math.max(0, remaining - allocatedElsewhere));
-      return dueDisplay > 0 ? [{ label: t('exactAmount'), value: String(dueDisplay) }] : [];
+      if (dueDisplay <= 0) return [];
+      const exact = { label: t('exactAmount'), value: String(dueDisplay) };
+      if (activeTarget.index !== cashIndex) return [exact];
+      return [exact, ...cashSuggestions(dueDisplay).map((v) => ({ label: currencyFmt(toStoredUnit(v)), value: String(v) }))];
     }
     if (activeTarget?.kind === 'wallet') {
       const allocatedElsewhere = payments.reduce((sum, payment) => sum + toStoredUnit(parseFloat(payment.amount) || 0), 0);
@@ -444,83 +460,181 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
     handleConfirm();
   };
 
+  const amountPlaceholder = unitAdapter.maxDecimals === 0 ? '0' : '0.00';
+  const shortMinor = Math.max(0, remainingMinor - totalPaymentMinor);
+  const hasAdjustments = !!preview && (
+    preview.discountAmount > 0 || preview.taxAmount > 0 || preview.packagingCharge > 0 || preview.roundOff !== 0
+  );
+
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-      <div className="bg-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:max-w-md sm:rounded-2xl" onKeyDown={handleModalKeyDown}>
+      <div className="bg-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:max-w-3xl sm:rounded-2xl" onKeyDown={handleModalKeyDown}>
 
-        {/* Compact header and bill summary share one block to preserve vertical space. */}
-        <div className="shrink-0 border-b border-border px-5 pb-3 pt-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold text-foreground">{t('checkout')}</h2>
-              <p className="mt-0.5 truncate text-xs capitalize text-muted-foreground">
-                {t(ORDER_TYPE_SUFFIX_KEYS[cart.orderType])}
-                {customer ? ` · ${customer.name}` : ''}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-foreground">{t('checkout')}</h2>
+            {(isRestaurant || customer) && (
+              <p className="truncate text-xs text-muted-foreground">
+                {isRestaurant && <span className="capitalize">{t(ORDER_TYPE_SUFFIX_KEYS[cart.orderType])}</span>}
+                {isRestaurant && customer ? ' · ' : ''}
+                {customer?.name}
               </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="touch-target rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted"
-              aria-label={t('close')}
-            >
-              <X size={16} />
-            </button>
+            )}
           </div>
-
-          {taxLoading || !preview ? (
-            <div className="mt-3 h-24 animate-pulse rounded-xl bg-muted" />
-          ) : (
-            <div className="mt-3 space-y-1 text-sm tabular-nums">
-              <div className="flex justify-between text-foreground">
-                <span>{t('itemCount', { count: cart.itemCount() })}</span>
-                <span>{currencyFmt(preview.subtotal)}</span>
-              </div>
-              {preview.discountAmount > 0 && (
-                <div className="flex justify-between font-medium text-emerald-600">
-                  <span>{t('discount')}</span>
-                  <span>− {currencyFmt(preview.discountAmount)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-muted-foreground">
-                <span>{t('subtotal')}</span>
-                <span>{currencyFmt(preview.discountedSubtotal)}</span>
-              </div>
-              <TaxBreakdown taxAmount={preview.taxAmount} taxBreakdown={preview.taxBreakdown} theme="light" />
-              {preview.packagingCharge > 0 && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>{t('packaging')}</span>
-                  <span>{currencyFmt(preview.packagingCharge)}</span>
-                </div>
-              )}
-              {preview.roundOff !== 0 && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>{t('roundOff')}</span>
-                  <span>{preview.roundOff > 0 ? '+' : ''}{currencyFmt(preview.roundOff)}</span>
-                </div>
-              )}
-              <div className="mt-2 flex items-end justify-between border-t border-border pt-2 font-bold text-foreground">
-                <span className="text-xs uppercase tracking-wide text-muted-foreground">{t('totalDue')}</span>
-                <span className="text-xl leading-none">{currencyFmt(remaining)}</span>
-              </div>
-            </div>
-          )}
-
           <button
-            type="button"
-            onClick={() => setDiscountOpen((open) => !open)}
-            className="mt-2 inline-flex h-7 items-center gap-1 rounded-md border border-border bg-muted px-2 text-xs font-medium text-foreground transition-colors hover:border-brand hover:text-brand"
-            aria-expanded={discountOpen}
+            onClick={onClose}
+            className="touch-target rounded-full bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            aria-label={t('close')}
           >
-            {preview?.discountAmount ? `${t('discount')}: -${currencyFmt(preview.discountAmount)}` : t('discounts')}
-            <ChevronDown size={12} className={`transition-transform ${discountOpen ? 'rotate-180' : ''}`} />
+            <X size={16} />
           </button>
         </div>
 
-        <div className="min-h-0 space-y-3 overflow-y-auto px-5 py-3">
+        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-5 md:grid-cols-2">
+          {/* Lo que se cobra y con qué. */}
+          <div className="min-w-0 space-y-3">
+            {taxLoading || !preview ? (
+              <div className="h-24 animate-pulse rounded-2xl bg-muted" />
+            ) : (
+              <div className="rounded-2xl bg-muted/60 px-4 py-3 tabular-nums">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('totalDue')}</span>
+                  <span className="text-xs text-muted-foreground">{t('itemCount', { count: cart.itemCount() })}</span>
+                </div>
+                <div className="mt-1 text-4xl font-black leading-tight text-foreground">{currencyFmt(remaining)}</div>
+                {hasAdjustments && (
+                  <div className="mt-2 space-y-0.5 border-t border-border pt-2 text-sm">
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>{t('subtotal')}</span>
+                      <span>{currencyFmt(preview.subtotal)}</span>
+                    </div>
+                    {preview.discountAmount > 0 && (
+                      <div className="flex justify-between font-medium text-emerald-600">
+                        <span>{t('discount')}</span>
+                        <span>− {currencyFmt(preview.discountAmount)}</span>
+                      </div>
+                    )}
+                    <TaxBreakdown taxAmount={preview.taxAmount} taxBreakdown={preview.taxBreakdown} theme="light" />
+                    {preview.packagingCharge > 0 && (
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>{t('packaging')}</span>
+                        <span>{currencyFmt(preview.packagingCharge)}</span>
+                      </div>
+                    )}
+                    {preview.roundOff !== 0 && (
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>{t('roundOff')}</span>
+                        <span>{preview.roundOff > 0 ? '+' : ''}{currencyFmt(preview.roundOff)}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
-          {/* Cart-level discount editor. */}
-          {discountOpen && (
-            <div className="overflow-hidden rounded-xl border border-purple-200 bg-purple-50 p-3 space-y-2" onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation(); }}>
+            {/* Every method has one compact amount row; clicking its label fills the unallocated balance. */}
+            <div className="space-y-2">
+              {payments.map((payment, idx) => {
+                const builtIn = PAYMENT_METHODS.find((method) => method.key === payment.method && payment.payment_method_id === undefined);
+                const custom = customMethods.find((method) => method.id === payment.payment_method_id);
+                const label = builtIn ? t(BUILT_IN_PAYMENT_KEYS[builtIn.key]) : custom?.name || tCommon('unknown');
+                const Icon = builtIn?.icon;
+                const active = (parseFloat(payment.amount) || 0) > 0;
+                return <div key={payment.payment_method_id === undefined ? payment.method : `custom:${payment.payment_method_id}`} className="flex min-h-13">
+                  <button type="button" title={label} onClick={() => { selectAmountTarget({ kind: 'payment', index: idx }); allocateRemainingTo(idx); }} className={`touch-target w-32 shrink-0 justify-start rounded-s-xl border px-3 gap-2 text-sm font-semibold transition-colors ${active ? 'bg-brand text-white border-brand' : 'bg-muted text-foreground border-border hover:border-brand hover:text-brand'}`}>
+                    {Icon && <Icon size={15} />}
+                    <span className="truncate">{label}</span>
+                  </button>
+                  <div className="flex min-w-0 flex-1 items-center border border-s-0 border-border rounded-e-xl bg-card focus-within:ring-2 focus-within:ring-brand focus-within:border-transparent">
+                    <span className="ps-3 text-gray-400 text-xs">{inputCurrencyLabel}</span>
+                    <input
+                      ref={idx === cashIndex ? cashInputRef : undefined}
+                      type="number"
+                      value={payment.amount}
+                      onFocus={(e) => { selectAmountTarget({ kind: 'payment', index: idx }); e.currentTarget.select(); }}
+                      onChange={(e) => updatePaymentAmount(idx, e.target.value)}
+                      placeholder={amountPlaceholder}
+                      inputMode="decimal"
+                      className="min-w-0 flex-1 px-2 py-2 text-end text-lg font-bold tabular-nums outline-none rounded-e-xl bg-transparent"
+                      step={inputCurrencyStep}
+                      min="0"
+                    />
+                  </div>
+                </div>;
+              })}
+            </div>
+
+            {/* Loyalty Wallet Section */}
+            {loyaltySettings?.loyalty_enabled && customer && walletBalance !== null && (
+              <div className="space-y-1">
+                <div className="flex min-h-12">
+                  <button type="button" disabled={walletBalance <= 0} onClick={() => {
+                    const allocatedElsewhere = payments.reduce((sum, payment) => sum + toStoredUnit(parseFloat(payment.amount) || 0), 0);
+                    const maxWalletStored = Math.floor(walletBalance / LOYALTY_REDEMPTION_RATE);
+                    const dueStored = Math.min(maxWalletStored, Math.max(0, remaining - allocatedElsewhere));
+                    const dueDisplay = toDisplayUnit(dueStored);
+                    setWalletAmount(dueDisplay > 0 ? String(dueDisplay) : '');
+                    selectAmountTarget({ kind: 'wallet' });
+                  }} className={`touch-target w-32 shrink-0 justify-start rounded-s-xl border px-3 gap-2 text-sm font-semibold ${walletAmt > 0 ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 text-purple-800 border-purple-200 disabled:bg-muted disabled:text-gray-400 disabled:border-border'}`}>
+                    <Wallet size={15} /><span className="truncate">{t('loyaltyWallet')}</span>
+                  </button>
+                  <div className="flex min-w-0 flex-1 items-center border border-s-0 border-purple-200 rounded-e-xl bg-card focus-within:ring-2 focus-within:ring-purple-400">
+                    <span className="ps-3 text-gray-400 text-xs">{inputCurrencyLabel}</span>
+                    <input
+                      type="number"
+                      value={walletAmount}
+                      onFocus={(e) => { selectAmountTarget({ kind: 'wallet' }); e.currentTarget.select(); }}
+                      onChange={(e) => {
+                        setReplacePending(false);
+                        const v = e.target.value;
+                        const maxWalletCurrencyStored = Math.floor(walletBalance / (LOYALTY_REDEMPTION_RATE));
+                        const maxDisplay = toDisplayUnit(Math.min(maxWalletCurrencyStored, remaining));
+                        const clamped = parseFloat(v) > maxDisplay ? String(maxDisplay) : v;
+                        setWalletAmount(clamped);
+                      }}
+                      placeholder={amountPlaceholder}
+                      disabled={walletBalance <= 0}
+                      inputMode="decimal"
+                      className="min-w-0 flex-1 px-2 py-2 text-end text-base font-semibold outline-none rounded-e-xl disabled:bg-muted"
+                      step={inputCurrencyStep}
+                      min="0"
+                      max={toDisplayUnit(Math.min(Math.floor(walletBalance / (LOYALTY_REDEMPTION_RATE)), remaining))}
+                    />
+                  </div>
+                </div>
+                <p className="px-1 text-[11px] text-gray-400 text-end">{walletBalance > 0 ? t('pointsApproxValue', { count: fmtNum(walletBalance), value: currencyFmt(Math.floor(walletBalance / LOYALTY_REDEMPTION_RATE)) }) : t('noBalance')}</p>
+              </div>
+            )}
+
+            {/* Loyalty Info Strip (staff reference) */}
+            {loyaltySettings?.loyalty_enabled && customer && !walletLoadFailed && (
+              <div className="flex items-center gap-2 px-3.5 py-2.5 bg-muted border border-border rounded-xl">
+                <Sparkles size={13} className="text-gray-400 shrink-0" />
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+                  <span className="text-foreground font-medium">{t('loyalty')}</span>
+                  <span className="font-semibold text-foreground">
+                    {walletBalance !== null
+                      ? t('pointsApproxValue', { count: fmtNum(walletBalance), value: currencyFmt(Math.floor(walletBalance / LOYALTY_REDEMPTION_RATE)) })
+                      : '…'}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setDiscountOpen((open) => !open)}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-muted px-2.5 text-xs font-medium text-foreground transition-colors hover:border-brand hover:text-brand"
+              aria-expanded={discountOpen}
+            >
+              <Percent size={12} />
+              {preview?.discountAmount ? `${t('discount')}: -${currencyFmt(preview.discountAmount)}` : t('discounts')}
+              <ChevronDown size={12} className={`transition-transform ${discountOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {/* Cart-level discount editor. */}
+            {discountOpen && (
+              <div className="overflow-hidden rounded-xl border border-purple-200 bg-purple-50 p-3 space-y-2" onKeyDown={(e) => { if (e.key === 'Enter') e.stopPropagation(); }}>
                 <div className="flex rounded-lg overflow-hidden border border-purple-200">
                   {isDiscountTypeAllowed(discountMode, 'percentage') && (
                     <button
@@ -549,7 +663,7 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
                     value={discountValue}
                     onFocus={(e) => { selectAmountTarget({ kind: 'discount' }); e.currentTarget.select(); }}
                     onChange={(e) => { setReplacePending(false); setDiscountValue(e.target.value); }}
-                    placeholder={discountType === 'percentage' ? '0' : '0.00'}
+                    placeholder={discountType === 'percentage' ? '0' : amountPlaceholder}
                     min="0"
                     max={discountType === 'percentage' ? 100 : (preview ? toDisplayUnit(preview.subtotal) : undefined)}
                     step={getDiscountInputStep(unitAdapter.maxDecimals, discountType)}
@@ -584,171 +698,76 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
                     {t('remove')}
                   </Button>
                 )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {/* Every method has one compact amount row; clicking its label fills the unallocated balance. */}
-          <div className="space-y-2">
-            {payments.map((payment, idx) => {
-              const builtIn = PAYMENT_METHODS.find((method) => method.key === payment.method && payment.payment_method_id === undefined);
-              const custom = customMethods.find((method) => method.id === payment.payment_method_id);
-              const label = builtIn ? t(BUILT_IN_PAYMENT_KEYS[builtIn.key]) : custom?.name || tCommon('unknown');
-              const Icon = builtIn?.icon;
-              const active = (parseFloat(payment.amount) || 0) > 0;
-              return <div key={payment.payment_method_id === undefined ? payment.method : `custom:${payment.payment_method_id}`} className="flex min-h-12">
-                <button type="button" title={label} onClick={() => { selectAmountTarget({ kind: 'payment', index: idx }); allocateRemainingTo(idx); }} className={`touch-target w-36 shrink-0 justify-start rounded-s-xl border px-3 gap-2 text-sm font-semibold transition-colors ${active ? 'bg-brand text-white border-brand' : 'bg-muted text-foreground border-border hover:border-brand hover:text-brand'}`}>
-                  {Icon && <Icon size={15} />}
-                  <span className="truncate">{label}</span>
-                </button>
-                <div className="flex flex-1 items-center border border-s-0 border-border rounded-e-xl bg-card focus-within:ring-2 focus-within:ring-brand focus-within:border-transparent">
-                  <span className="ps-3 text-gray-400 text-xs">{inputCurrencyLabel}</span>
-                  <input
-                    ref={idx === cashIndex ? cashInputRef : undefined}
-                    type="number"
-                    value={payment.amount}
-                    onFocus={(e) => { selectAmountTarget({ kind: 'payment', index: idx }); e.currentTarget.select(); }}
-                    onChange={(e) => updatePaymentAmount(idx, e.target.value)}
-                    placeholder="0.00"
-                    inputMode="decimal"
-                    className="min-w-0 flex-1 px-2 py-2 text-end text-base font-semibold outline-none rounded-e-xl"
-                    step={inputCurrencyStep}
-                    min="0"
-                  />
-                </div>
-              </div>;
-            })}
+            {/* Partial payment (abono): a customer is required so the debt
+                surfaces in Cartera/Por Cobrar instead of being untraceable. */}
+            {preview && shortMinor > 0 && (
+              <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                <span className="text-sm font-semibold text-amber-800">
+                  {t('partialPaymentBalance', { amount: currencyFmt(shortMinor / minorFactor) })}
+                </span>
+                {!cart.customerId && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-amber-700">{t('partialPaymentCustomerRequired')}</p>
+                    <CustomerSearch />
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Loyalty Wallet Section */}
-          {loyaltySettings?.loyalty_enabled && customer && walletBalance !== null && (
-            <div className="space-y-1">
-              <div className="flex min-h-12">
-                <button type="button" disabled={walletBalance <= 0} onClick={() => {
-                  const allocatedElsewhere = payments.reduce((sum, payment) => sum + toStoredUnit(parseFloat(payment.amount) || 0), 0);
-                  const maxWalletStored = Math.floor(walletBalance / LOYALTY_REDEMPTION_RATE);
-                  const dueStored = Math.min(maxWalletStored, Math.max(0, remaining - allocatedElsewhere));
-                  const dueDisplay = toDisplayUnit(dueStored);
-                  setWalletAmount(dueDisplay > 0 ? String(dueDisplay) : '');
-                  selectAmountTarget({ kind: 'wallet' });
-                }} className={`touch-target w-36 shrink-0 justify-start rounded-s-xl border px-3 gap-2 text-sm font-semibold ${walletAmt > 0 ? 'bg-purple-600 text-white border-purple-600' : 'bg-purple-50 text-purple-800 border-purple-200 disabled:bg-muted disabled:text-gray-400 disabled:border-border'}`}>
-                  <Wallet size={15} /><span className="truncate">{t('loyaltyWallet')}</span>
-                </button>
-                <div className="flex flex-1 items-center border border-s-0 border-purple-200 rounded-e-xl bg-card focus-within:ring-2 focus-within:ring-purple-400">
-                  <span className="ps-3 text-gray-400 text-xs">{inputCurrencyLabel}</span>
-                  <input
-                    type="number"
-                    value={walletAmount}
-                    onFocus={(e) => { selectAmountTarget({ kind: 'wallet' }); e.currentTarget.select(); }}
-                    onChange={(e) => {
-                      setReplacePending(false);
-                      const v = e.target.value;
-                      const maxWalletCurrencyStored = Math.floor(walletBalance / (LOYALTY_REDEMPTION_RATE));
-                      const maxDisplay = toDisplayUnit(Math.min(maxWalletCurrencyStored, remaining));
-                      const clamped = parseFloat(v) > maxDisplay ? String(maxDisplay) : v;
-                      setWalletAmount(clamped);
-                    }}
-                    placeholder="0.00"
-                    disabled={walletBalance <= 0}
-                    inputMode="decimal"
-                    className="min-w-0 flex-1 px-2 py-2 text-end text-base font-semibold outline-none rounded-e-xl disabled:bg-muted"
-                    step={inputCurrencyStep}
-                    min="0"
-                    max={toDisplayUnit(Math.min(Math.floor(walletBalance / (LOYALTY_REDEMPTION_RATE)), remaining))}
-                  />
-                </div>
-              </div>
-              <p className="px-1 text-[11px] text-gray-400 text-end">{walletBalance > 0 ? t('pointsApproxValue', { count: fmtNum(walletBalance), value: currencyFmt(Math.floor(walletBalance / LOYALTY_REDEMPTION_RATE)) }) : t('noBalance')}</p>
-            </div>
-          )}
-
-          {/* Loyalty Info Strip (staff reference) */}
-          {loyaltySettings?.loyalty_enabled && customer && !walletLoadFailed && (
-            <div className="flex items-center gap-2 px-3.5 py-2.5 bg-muted border border-border rounded-xl">
-              <Sparkles size={13} className="text-gray-400 shrink-0" />
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-                <span className="text-foreground font-medium">{t('loyalty')}</span>
-                <span className="font-semibold text-foreground">
-                  {walletBalance !== null
-                    ? t('pointsApproxValue', { count: fmtNum(walletBalance), value: currencyFmt(Math.floor(walletBalance / LOYALTY_REDEMPTION_RATE)) })
-                    : '…'}
-                </span>
-              </div>
-            </div>
-          )}
-          {activeTarget && (
-            <CurrencyTouchNumberPad
-              value={activeAmountValue}
-              onChange={updateActiveAmount}
-              replaceOnNextKey={replacePending}
-              ariaLabel={t('numericKeypad')}
-              clearLabel={t('clearAmount')}
-              backspaceLabel={t('backspaceAmount')}
-              // Percentage discounts are dimensionless rates, so they retain decimal input for zero-decimal currencies.
-              currencyMaxDecimals={unitAdapter.maxDecimals}
-              amountTarget={activeTarget.kind}
-              discountType={discountType}
-              max={activeAmountMax}
-              quickValues={activeAmountQuickValues}
-            />
-          )}
-
-          {/* Partial payment (abono): reactive remaining balance, plus a customer
-              picker inline when one isn't attached yet — required so the debt
-              surfaces in Cartera/Por Cobrar instead of being untraceable. */}
-          {preview && totalPaymentMinor < remainingMinor && (
-            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
-              <span className="text-sm font-semibold text-amber-800">
-                {t('partialPaymentBalance', { amount: currencyFmt((remainingMinor - totalPaymentMinor) / minorFactor) })}
-              </span>
-              {!cart.customerId && (
-                <div className="space-y-1">
-                  <p className="text-xs text-amber-700">{t('partialPaymentCustomerRequired')}</p>
-                  <CustomerSearch />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Change stays at the bottom of all payment controls. */}
-          {hasCash && (
-            <div className={`rounded-xl px-4 py-2.5 flex items-center justify-between border transition-all duration-200 ${
-              change > 0
-                ? 'bg-emerald-50 border-emerald-200'
-                : 'bg-muted border-border'
-            }`}>
-              <div className="flex items-center gap-2.5">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                  change > 0 ? 'bg-emerald-100' : 'bg-gray-200'
-                }`}>
-                  {change > 0
-                    ? <CheckCircle2 size={15} className="text-emerald-600" />
-                    : <ArrowLeftRight size={13} className="text-gray-400" />
-                  }
-                </div>
-                <span className={`text-sm font-semibold ${
-                  change > 0 ? 'text-emerald-800' : 'text-gray-400'
-                }`}>
-                  {t('changeReturned')}
-                </span>
-              </div>
-              <span className={`text-lg font-bold tabular-nums ${
-                change > 0 ? 'text-emerald-600' : 'text-gray-300'
+          {/* Vuelto a la vista y teclado con billetes sugeridos. */}
+          <div className="min-w-0 space-y-3">
+            {preview && (
+              <div className={`rounded-2xl border-2 px-4 py-3 tabular-nums transition-colors ${
+                shortMinor > 0
+                  ? 'border-amber-300 bg-amber-50 text-amber-900'
+                  : change > 0
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                    : 'border-border bg-muted/40 text-foreground'
               }`}>
-                {currencyFmt(change)}
-              </span>
-            </div>
-          )}
+                <div className="flex justify-between text-sm">
+                  <span className="opacity-80">{t('cashReceived')}</span>
+                  <span className="font-semibold">{currencyFmt(totalPayment)}</span>
+                </div>
+                <div className="mt-1 flex items-end justify-between gap-3">
+                  <span className="text-base font-bold">{shortMinor > 0 ? t('amountMissing') : t('changeReturned')}</span>
+                  <span className="text-4xl font-black leading-none">
+                    {currencyFmt(shortMinor > 0 ? shortMinor / minorFactor : change)}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {activeTarget && (
+              <CurrencyTouchNumberPad
+                value={activeAmountValue}
+                onChange={updateActiveAmount}
+                replaceOnNextKey={replacePending}
+                ariaLabel={t('numericKeypad')}
+                clearLabel={t('clearAmount')}
+                backspaceLabel={t('backspaceAmount')}
+                // Percentage discounts are dimensionless rates, so they retain decimal input for zero-decimal currencies.
+                currencyMaxDecimals={unitAdapter.maxDecimals}
+                amountTarget={activeTarget.kind}
+                discountType={discountType}
+                max={activeAmountMax}
+                quickValues={activeAmountQuickValues}
+              />
+            )}
+          </div>
         </div>
 
-        {/* Pay Button */}
-        <div className="shrink-0 border-t border-border px-5 pb-6 pt-3">
+        <div className="shrink-0 border-t border-border px-5 pb-5 pt-3">
           <Button
             onClick={handleConfirm}
             disabled={
               processing || taxLoading || (!preview && !hasInvalidFixedDiscount)
               || (totalPaymentMinor < remainingMinor && !cart.customerId)
             }
-            className="w-full h-12 text-base font-semibold rounded-xl"
+            className="w-full h-14 text-lg font-bold rounded-xl"
             size="lg"
           >
             {taxLoading

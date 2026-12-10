@@ -3,11 +3,11 @@
 import PrinterStatus from './PrinterStatus';
 import CustomerSearch from './CustomerSearch';
 import { useCartStore } from '@/store/cart';
-import { useAuthStore } from '@/store/auth';
 import { usePosSettingsStore } from '@/store/pos-settings';
 import { LayoutGrid, Maximize2, Minimize2 } from 'lucide-react';
 import type { Table } from '@/lib/types';
 import { useTranslations } from 'use-intl';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 interface Props {
   tables: Table[];
@@ -19,10 +19,9 @@ interface Props {
 
 export default function PosTopbar({ tables, onShowTablePicker, fullscreen, onToggleFullscreen, customerInputRef }: Props) {
   const cart = useCartStore();
-  const { currentTenant } = useAuthStore();
   const tablesRequired = usePosSettingsStore((s) => s.tablesRequired);
   const t = useTranslations('pos');
-  const isRestaurant = (currentTenant?.business_type ?? 'restaurant') === 'restaurant';
+  const { isRestaurant } = useBusinessFeatures();
   const showTableBtn = isRestaurant && cart.orderType === 'dine_in' && tablesRequired;
 
   return (

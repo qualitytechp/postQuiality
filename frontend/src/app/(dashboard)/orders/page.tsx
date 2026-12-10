@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';
-import { CreditCard, Trash2, RotateCcw, Clock, MessageCircle, Printer, XCircle, Lock, Percent, Banknote, Search, Plus, ChevronDown, ChevronRight, UserPlus, User, ShoppingBag, Send, Loader2, Ban, Download } from 'lucide-react';
+import { CreditCard, Trash2, RotateCcw, Clock, MessageCircle, Printer, XCircle, Lock, Percent, Banknote, Search, Plus, ChevronDown, ChevronRight, UserPlus, User, ShoppingBag, Send, Loader2, Ban, Download, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PaymentModal from '@/components/pos/PaymentModal';
 import CreateCustomerModal from '@/components/pos/CreateCustomerModal';
@@ -46,6 +46,8 @@ import {
 } from '@/lib/append-attempt';
 import { preferChildScopedBill } from '@/lib/printer/tax-components';
 import { ROLE_ACCESS, hasRole } from '@shared/role-permissions';
+import RefundModal from '@/components/orders/RefundModal';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 type OrdersKey = keyof AppConfig['Messages']['orders'];
 
@@ -57,7 +59,11 @@ const itemStatusConfig: Record<OrderItem['status'], { dot: string; color: string
   cancelled: { dot: 'bg-red-400', color: 'text-red-500', labelKey: 'itemStatusCancelled' },
   voided: { dot: 'bg-red-500', color: 'text-red-600 line-through', labelKey: 'itemStatusVoided' },
   void_adjustment: { dot: 'bg-red-300', color: 'text-red-500 italic', labelKey: 'itemStatusVoidAdjustment' },
+  refunded: { dot: 'bg-orange-400', color: 'text-orange-600 line-through', labelKey: 'itemStatusRefunded' },
 };
+
+// Statuses only a kitchen display moves a line through.
+const KITCHEN_STATUSES = new Set(['pending', 'preparing', 'ready', 'served']);
 
 const orderStatusBadge: Record<Order['status'], { bg: string; text: string; labelKey: OrdersKey }> = {
   pending: { bg: 'bg-yellow-100', text: 'text-yellow-700', labelKey: 'pending' },
@@ -68,11 +74,17 @@ const orderStatusBadge: Record<Order['status'], { bg: string; text: string; labe
   cancelled: { bg: 'bg-red-100', text: 'text-red-700', labelKey: 'cancelled' },
 };
 
-const paymentStatusBadge: Record<'paid' | 'partial' | 'unpaid', { bg: string; text: string; labelKey: OrdersKey }> = {
+type PaymentBadgeStatus = 'paid' | 'partial' | 'unpaid' | 'partially_refunded' | 'refunded';
+
+const paymentStatusBadge: Record<PaymentBadgeStatus, { bg: string; text: string; labelKey: OrdersKey }> = {
   paid: { bg: 'bg-green-100', text: 'text-green-700', labelKey: 'paid' },
   partial: { bg: 'bg-amber-100', text: 'text-amber-700', labelKey: 'partiallyPaid' },
   unpaid: { bg: 'bg-red-100', text: 'text-red-700', labelKey: 'unpaidBadge' },
+  partially_refunded: { bg: 'bg-orange-100', text: 'text-orange-700', labelKey: 'partiallyRefunded' },
+  refunded: { bg: 'bg-orange-100', text: 'text-orange-700', labelKey: 'refundedBadge' },
 };
+
+const REFUNDABLE_PAYMENT_STATUSES = ['paid', 'partially_refunded'];
 
 // Typed leaf-key order-type map.
 const ORDER_TYPE_KEYS = {
@@ -165,6 +177,7 @@ export default function OrdersPage() {
 
   // Consolidated cancel modal state
   const [cancelModal, setCancelModal] = useState<CancelModal | null>(null);
+  const [refundOrder, setRefundOrder] = useState<Order | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
   const [convertingOrderId, setConvertingOrderId] = useState<number | null>(null);
 
@@ -237,6 +250,7 @@ export default function OrdersPage() {
     : discountModal?.value ?? 0;
   const fmt = useFormatCurrency();
   const isOwnerOrManager = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
+  const features = useBusinessFeatures();
 
   if (discountModal && !isDiscountTypeAllowed(discountMode, discountModal.type)) {
     setDiscountModal({
@@ -400,12 +414,13 @@ export default function OrdersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setTablesRequired]);
 
-  const isOrderPaid = (order: Order) => order.bill?.payment_status === 'paid';
+  // A refunded sale was paid first; it stays closed to edits like any paid one.
+  const isOrderPaid = (order: Order) => ['paid', 'partially_refunded', 'refunded'].includes(order.bill?.payment_status ?? '');
 
-  const paymentStatusOf = (order: Order): 'paid' | 'partial' | 'unpaid' | null => {
+  const paymentStatusOf = (order: Order): PaymentBadgeStatus | null => {
     if (order.status === 'cancelled') return null;
-    if (order.bill?.payment_status === 'paid') return 'paid';
-    if (order.bill?.payment_status === 'partial') return 'partial';
+    const status = order.bill?.payment_status;
+    if (status === 'paid' || status === 'partial' || status === 'partially_refunded' || status === 'refunded') return status;
     return 'unpaid';
   };
 
@@ -934,7 +949,7 @@ export default function OrdersPage() {
         </div>
 
         {/* Table filter */}
-        <select
+        {features.tables && <select
           value={filters.table}
           onChange={(e) => setFilters(prev => ({ ...prev, table: e.target.value }))}
           className="px-3 py-2 border border-border bg-card rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
@@ -945,10 +960,10 @@ export default function OrdersPage() {
               {table.name}
             </option>
           ))}
-        </select>
+        </select>}
 
         {/* Type filter */}
-        <select
+        {features.orderTypes.length > 1 && <select
           value={filters.type}
           onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value }))}
           className="px-3 py-2 border border-border bg-card rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
@@ -958,7 +973,7 @@ export default function OrdersPage() {
           <option value="takeaway">{tOrders('takeaway')}</option>
           <option value="delivery">{tOrders('delivery')}</option>
           <option value="online">{tOrders('online')}</option>
-        </select>
+        </select>}
 
         {/* Status filter */}
         <select
@@ -1075,10 +1090,12 @@ export default function OrdersPage() {
                 <div className="flex items-center justify-between gap-2 px-4 py-3 bg-muted border-b border-border">
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
                     <span className="font-bold text-foreground">#<Ltr>{order.order_number}</Ltr></span>
-                    {(() => { const badge = orderStatusBadge[order.status]; return badge ? (
+                    {(() => { const badge = orderStatusBadge[order.status]; return badge && (features.kitchen || !KITCHEN_STATUSES.has(order.status)) ? (
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${badge.bg} ${badge.text}`}>{tOrders(badge.labelKey)}</span>
                     ) : null; })()}
-                    <span className="text-sm text-muted-foreground capitalize">{tOrders(ORDER_TYPE_KEYS[order.type])}</span>
+                    {features.orderTypes.length > 1 && (
+                      <span className="text-sm text-muted-foreground capitalize">{tOrders(ORDER_TYPE_KEYS[order.type])}</span>
+                    )}
                     {order.table && (
                       <span className="text-sm text-orange-600 font-medium">{order.table.name}</span>
                     )}
@@ -1224,7 +1241,9 @@ export default function OrdersPage() {
                         <div key={item.id} className="py-1.5">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2 flex-1 min-w-0">
-                              <span className={`w-2 h-2 rounded-full shrink-0 ${config.dot}`} title={tOrders(config.labelKey)} />
+                              {(features.kitchen || !KITCHEN_STATUSES.has(item.status)) && (
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${config.dot}`} title={tOrders(config.labelKey)} />
+                              )}
                               <span className={`text-sm font-medium ${config.color}`}>
                                 {item.quantity}x
                               </span>
@@ -1385,6 +1404,17 @@ export default function OrdersPage() {
                         {convertingOrderId === order.id ? tOrders('converting') : tOrders('convertToTakeaway')}
                       </Button>
                     )}
+                    {isOwnerOrManager && order.bill && REFUNDABLE_PAYMENT_STATUSES.includes(order.bill.payment_status) && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setRefundOrder(order)}
+                        size="sm"
+                        className="flex-1 justify-center border-orange-300 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
+                      >
+                        <Undo2 size={14} className="me-1.5" />
+                        {tOrders('refund')}
+                      </Button>
+                    )}
                     {!['completed', 'cancelled'].includes(order.status) && (
                       <Button
                         variant="outline"
@@ -1410,6 +1440,10 @@ export default function OrdersPage() {
             );
           })}
         </div>
+      )}
+
+      {refundOrder && (
+        <RefundModal order={refundOrder} onClose={() => setRefundOrder(null)} onRefunded={fetchOrders} />
       )}
 
       {/* Payment Modal */}

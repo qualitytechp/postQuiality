@@ -54,7 +54,7 @@ export default function WeightPad({ unit, precision, unitPrice, value, onChange,
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="grid items-start gap-3 sm:grid-cols-2">
       <div className="rounded-xl border border-border bg-muted/40 px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <label htmlFor="weight-pad-input" className="text-sm text-muted-foreground">{t('weight')}</label>
@@ -77,7 +77,7 @@ export default function WeightPad({ unit, precision, unitPrice, value, onChange,
                 onSubmit?.();
               }}
               placeholder="0"
-              className="w-24 bg-transparent text-end text-2xl font-bold tabular-nums text-foreground outline-none placeholder:text-muted-foreground/50"
+              className="w-32 bg-transparent text-end text-4xl font-bold tabular-nums text-foreground outline-none placeholder:text-muted-foreground/50"
             />
             <span className="text-sm text-muted-foreground"><Ltr>{unitLabel}</Ltr></span>
           </div>
@@ -86,7 +86,7 @@ export default function WeightPad({ unit, precision, unitPrice, value, onChange,
           <span className="ltr-island text-xs text-muted-foreground">
             <Ltr>{fmt(unitPrice)}/{unitLabel}</Ltr>
           </span>
-          <span className="ltr-island text-lg font-bold tabular-nums text-brand">
+          <span className="ltr-island text-2xl font-black tabular-nums text-brand">
             <Ltr>{fmt(lineTotal)}</Ltr>
           </span>
         </div>
