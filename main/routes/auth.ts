@@ -13,6 +13,7 @@ import { cloudSync, DEFAULT_CLOUD_SERVER_URL, normalizeCloudServerUrl } from '..
 import { asyncHandler } from '../middleware/async-handler';
 import { normalizeOptionalPhone } from '../lib/phone';
 import { isSyntacticallyValidCurrencyCode } from '../../shared/print/currency';
+import { resolveSetupFeatures } from '../../shared/setup-features';
 
 const router = Router();
 
@@ -912,6 +913,10 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
     if (!isValidTimeZone(timezone)) {
       return res.status(400).json({ error: 'Invalid timezone' });
     }
+    const features = resolveSetupFeatures(req.body.features);
+    if (!features.ok) {
+      return res.status(400).json({ error: features.error });
+    }
     const storeName = String(store_name || business_name || '').trim();
     const resolvedStoreName = storeName || 'Store';
     const outletAddress = String(business_address || address || '').trim();
@@ -1018,7 +1023,7 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
         anonymous_data_consent: 'true',
         telemetry_enabled: 'true',
         telemetry_scope: 'usage_stats,country,app_version,platform,session_duration,feature_usage,error_diagnostics',
-        split_checks_enabled: 'false',
+        ...features.settings,
         // '1'/'0', not 'true'/'false' — mirrors FloAdmin's own `stores` table and
         // matches how cloud-sync.ts reads this key everywhere else.
         cloud_sync_enabled: cloudSyncEnabled ? '1' : '0',

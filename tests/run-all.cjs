@@ -90,6 +90,7 @@ const SUITES = [
   'test:refunds',
   'test:cash-closures',
   'test:cash-sessions',
+  'test:supermarket-flow',
   'test:report-builder',
   'test:kitchen-addons',
   'test:order-item-addons',

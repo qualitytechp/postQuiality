@@ -189,6 +189,24 @@ assert.equal(getCurrentSchemaVersion(), MIGRATIONS[MIGRATIONS.length - 1].versio
     assert.equal(count('users'), 0, 'no owner is created when the currency is invalid');
     console.log('   ✓ setup rejects an invalid currency code');
 
+    const baseBody = {
+      name: 'First Owner', email: 'owner@example.com', password: 'TestPass123',
+      business_type: 'restaurant', business_name: 'First Cafe', setup_profile: 'express',
+      service_model: 'qsr', terms_accepted: true, country: 'CA', currency: 'CAD', timezone: 'America/Vancouver',
+    };
+    for (const [features, label] of [
+      [{ receivables_enabled: 'yes' }, 'a non-boolean feature value'],
+      [{ delete_everything: true }, 'an unknown feature'],
+      [['kds_enabled'], 'a features array'],
+    ] as const) {
+      const badFeatures = await request(baseUrl, '/setup/initialize', {
+        method: 'POST', body: JSON.stringify({ ...baseBody, features }),
+      });
+      assert.equal(badFeatures.status, 400, `setup rejects ${label}`);
+      assert.equal(count('users'), 0, `no owner is created for ${label}`);
+    }
+    console.log('   ✓ setup rejects malformed feature choices');
+
     const first = await request(baseUrl, '/setup/initialize', {
       method: 'POST',
       body: JSON.stringify({
@@ -209,6 +227,7 @@ assert.equal(getCurrentSchemaVersion(), MIGRATIONS[MIGRATIONS.length - 1].versio
         // telemetry, it discloses it. The route must ignore this field
         // entirely rather than let a stale client switch telemetry off.
         anonymous_data_consent: false,
+        features: { receivables_enabled: true, kds_enabled: false },
       }),
     });
 
@@ -237,7 +256,13 @@ assert.equal(getCurrentSchemaVersion(), MIGRATIONS[MIGRATIONS.length - 1].versio
     assert.equal(count('products'), 4, 'express setup seeds minimal products');
     assert.equal(count('tables'), 0, 'qsr express setup does not seed dine-in tables');
     assert.equal(count('customers'), 0, 'express setup does not seed demo customers');
+    assert.equal(setting('receivables_enabled'), 'true', 'a feature turned on in the wizard is enabled');
+    assert.equal(setting('kds_enabled'), 'false', 'a feature turned off in the wizard is disabled');
+    assert.equal(setting('cash_session_required'), 'true', 'an untouched feature keeps its default (mandatory register)');
+    assert.equal(setting('purchases_enabled'), 'false', 'purchases stays off by default');
+    assert.equal(setting('split_checks_enabled'), 'false', 'split checks stay off by default');
     console.log('   ✓ setup endpoint creates owner and applies express QSR setup');
+    console.log('   ✓ setup applies the chosen features');
 
     // Setup initialize should be disabled since a user already exists
     const second = await request(baseUrl, '/setup/initialize', {

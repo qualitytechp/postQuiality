@@ -312,7 +312,8 @@
     "openRegisterDone": "Kasa açıldı",
     "registerOpenSince": "{time} saatinden beri açık, açan: {name}",
     "registerClosedNotice": "Açık kasa yok. Satışlar sıfır başlangıçla kaydedilir.",
-    "closeRegister": "Kasayı kapat"
+    "closeRegister": "Kasayı kapat",
+    "openRegisterMandatoryHint": "Kasa açılışı zorunludur: kasa açılana kadar satış veya ödeme kaydedilemez."
   },
   "kds": {
     "addonsLabel": "Eklentiler",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "Kimlik numarası, ad veya telefon",
     "noCustomersFound": "Müşteri bulunamadı",
     "continueWithoutCustomer": "Müşterisiz devam et",
-    "continueWithoutCustomerHint": "Tek seferlik bir satış için. Bu müşteri için geçmiş tutulmayacak."
+    "continueWithoutCustomerHint": "Tek seferlik bir satış için. Bu müşteri için geçmiş tutulmayacak.",
+    "registerRequired": "Kasa kapalı. Satış yapmak için kasayı açın.",
+    "registerRequiredAskCashier": "Kasa kapalı. Satıştan önce bir kasiyerden veya işletme sahibinden kasayı açmasını isteyin."
   },
   "printTest": {
     "amt": "Tutar",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Alımlar",
     "enablePurchasesHint": "Tedarikçilerden aldıklarınızı kaydedin ve stoğunuza ekleyin.",
     "enableReceivables": "Alacaklar",
-    "enableReceivablesHint": "Müşterilerin size, sizin de tedarikçilere olan borcunuzu takip edin."
+    "enableReceivablesHint": "Müşterilerin size, sizin de tedarikçilere olan borcunuzu takip edin.",
+    "cashSessionRequired": "Açık kasa zorunlu",
+    "cashSessionRequiredHint": "Açık kasa olmadan satışlar, ödemeler, veresiye satışlar ve iadeler engellenir.",
+    "cashSessionRequiredOn": "Açık kasa artık zorunlu",
+    "cashSessionRequiredOff": "Açık kasa artık zorunlu değil"
   },
   "setup": {
     "alreadyCompleted": "Kurulum bu cihazda zaten tamamlandı. Giriş ekranına yönlendiriliyorsunuz…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "QualityTech POS kullanım koşullarını kabul ediyorum",
     "timezoneHint": "Ülkenize göre otomatik seçildi. Birden çok saat dilimi olan ülkelerde yerel saat diliminizi belirleyebilirsiniz.",
     "timezoneLabel": "Saat Dilimi",
-    "welcome": "QualityTech POS'ye Hoş Geldiniz"
+    "welcome": "QualityTech POS'ye Hoş Geldiniz",
+    "featuresTitle": "Özellikler",
+    "featuresSubtitle": "Bu işletmenin uygulamanın hangi bölümlerini kullanacağını seçin.",
+    "featuresLaterHint": "Bunu istediğiniz zaman Ayarlar’dan değiştirebilirsiniz."
   },
   "staff": {
     "addButton": "Personel Ekle",

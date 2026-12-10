@@ -195,6 +195,46 @@ function SettingsNavItem({
   );
 }
 
+function CashSessionRequiredCard() {
+  const t = useTranslations('settings');
+  const [required, setRequired] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.get('/cash-sessions/current')
+      .then((res) => setRequired(res.data?.required === true))
+      .catch(() => setRequired(null));
+  }, []);
+
+  const save = async (next: boolean) => {
+    const previous = required;
+    setRequired(next);
+    setSaving(true);
+    try {
+      await api.put('/settings/cash_session_required', { value: next ? 'true' : 'false' });
+      toast.success(next ? t('cashSessionRequiredOn') : t('cashSessionRequiredOff'));
+    } catch {
+      setRequired(previous);
+      toast.error(t('saveFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (required === null) return null;
+  return (
+    <div className="bg-card rounded-xl border border-border p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-foreground">{t('cashSessionRequired')}</p>
+          <p className="text-sm text-muted-foreground">{t('cashSessionRequiredHint')}</p>
+        </div>
+        <Toggle value={required} onChange={(v) => { if (!saving) void save(v); }} />
+      </div>
+    </div>
+  );
+}
+
 function KdsDefaultViewCard() {
   const t = useTranslations('settings');
   const tCommon = useTranslations('common');
@@ -2999,6 +3039,7 @@ export default function SettingsPage() {
 
         <TabsContent value="pos">
           <div className="pb-6 max-w-3xl space-y-6">
+            {isOwner && <CashSessionRequiredCard />}
             {/* POS Display */}
             <div className="bg-card rounded-xl border border-border p-6">
               <div className="flex items-center gap-2 mb-4">

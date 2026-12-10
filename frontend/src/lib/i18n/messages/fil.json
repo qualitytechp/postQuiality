@@ -312,7 +312,8 @@
     "openRegisterDone": "Bukas na ang kaha",
     "registerOpenSince": "Bukas mula {time}, binuksan ni {name}",
     "registerClosedNotice": "Walang bukas na kaha. Zero ang panimulang pondo ng mga benta.",
-    "closeRegister": "Isara ang kaha"
+    "closeRegister": "Isara ang kaha",
+    "openRegisterMandatoryHint": "Kailangang buksan ang kaha: walang benta o bayad na maitatala hangga’t hindi ito bukas."
   },
   "kds": {
     "addonsLabel": "Mga Addon",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "Dokumento ng ID, pangalan, o telepono",
     "noCustomersFound": "Walang nahanap na customer",
     "continueWithoutCustomer": "Magpatuloy nang walang customer",
-    "continueWithoutCustomerHint": "Para sa paminsan-minsang benta. Walang itatabing history para sa customer na ito."
+    "continueWithoutCustomerHint": "Para sa paminsan-minsang benta. Walang itatabing history para sa customer na ito.",
+    "registerRequired": "Sarado ang kaha. Buksan ito para makapagbenta.",
+    "registerRequiredAskCashier": "Sarado ang kaha. Hilingin sa cashier o may-ari na buksan ito bago magbenta."
   },
   "printTest": {
     "amt": "Halaga",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Mga Pagbili",
     "enablePurchasesHint": "Italâ ang binibili mo sa mga suplayer at idagdag sa iyong stock.",
     "enableReceivables": "Maniningil",
-    "enableReceivablesHint": "Subaybayan ang utang sa iyo ng mga suki at ang utang mo sa mga suplayer."
+    "enableReceivablesHint": "Subaybayan ang utang sa iyo ng mga suki at ang utang mo sa mga suplayer.",
+    "cashSessionRequired": "Kailangang bukas ang kaha",
+    "cashSessionRequiredHint": "Kapag walang bukas na kaha, naka-block ang benta, bayad, utang at refund.",
+    "cashSessionRequiredOn": "Kailangan na ang bukas na kaha",
+    "cashSessionRequiredOff": "Hindi na kailangan ang bukas na kaha"
   },
   "setup": {
     "alreadyCompleted": "Nakumpleto na ang setup sa installation na ito. Nireredirect sa pag-login…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "Sumasang-ayon ako sa QualityTech POS",
     "timezoneHint": "Kusang napunan mula sa iyong bansa.",
     "timezoneLabel": "Timezone",
-    "welcome": "Maligayang Pagdating sa QualityTech POS"
+    "welcome": "Maligayang Pagdating sa QualityTech POS",
+    "featuresTitle": "Mga feature",
+    "featuresSubtitle": "Piliin kung aling bahagi ng app ang gagamitin ng negosyong ito.",
+    "featuresLaterHint": "Mababago mo ito anumang oras sa Settings."
   },
   "staff": {
     "addButton": "Magdagdag ng Staff",

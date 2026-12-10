@@ -221,6 +221,7 @@
     "test:issue-122-addon-quantities": "node tests/run-electron-node-test.cjs tests/issue-122-addon-quantities.test.ts",
     "test:report-builder": "node tests/run-electron-node-test.cjs tests/report-builder.test.ts",
     "test:cash-sessions": "node tests/run-electron-node-test.cjs tests/cash-sessions.test.ts",
+    "test:supermarket-flow": "node tests/run-electron-node-test.cjs tests/supermarket-flow.test.ts",
     "icons:generate": "node scripts/generate-icons.cjs",
     "test:menu-csv-weighted": "node tests/run-electron-node-test.cjs tests/menu-csv-weighted-products.test.ts",
     "test:weight-input": "ts-node --transpile-only -P tests/tsconfig.json tests/weight-input.test.ts",

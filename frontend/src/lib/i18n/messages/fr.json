@@ -312,7 +312,8 @@
     "openRegisterDone": "Caisse ouverte",
     "registerOpenSince": "Caisse ouverte depuis {time}, par {name}",
     "registerClosedNotice": "Aucune caisse ouverte. Les ventes sont enregistrées avec un fonds nul.",
-    "closeRegister": "Fermer la caisse"
+    "closeRegister": "Fermer la caisse",
+    "openRegisterMandatoryHint": "L’ouverture de caisse est obligatoire : aucune vente ni aucun paiement ne peut être enregistré avant."
   },
   "kds": {
     "addonsLabel": "Options",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "Pièce d'identité, nom ou téléphone",
     "noCustomersFound": "Aucun client trouvé",
     "continueWithoutCustomer": "Continuer sans client",
-    "continueWithoutCustomerHint": "Pour une vente occasionnelle. Aucun historique ne sera conservé pour ce client."
+    "continueWithoutCustomerHint": "Pour une vente occasionnelle. Aucun historique ne sera conservé pour ce client.",
+    "registerRequired": "La caisse est fermée. Ouvrez-la pour pouvoir vendre.",
+    "registerRequiredAskCashier": "La caisse est fermée. Demandez à un caissier ou au propriétaire de l’ouvrir avant de vendre."
   },
   "printTest": {
     "amt": "Montant",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Achats",
     "enablePurchasesHint": "Enregistrez ce que vous achetez à vos fournisseurs et ajoutez-le à votre stock.",
     "enableReceivables": "Créances",
-    "enableReceivablesHint": "Suivez ce que vos clients vous doivent et ce que vous devez à vos fournisseurs."
+    "enableReceivablesHint": "Suivez ce que vos clients vous doivent et ce que vous devez à vos fournisseurs.",
+    "cashSessionRequired": "Ouverture de caisse obligatoire",
+    "cashSessionRequiredHint": "Sans caisse ouverte, les ventes, paiements, ventes à crédit et remboursements sont bloqués.",
+    "cashSessionRequiredOn": "Ouverture de caisse obligatoire activée",
+    "cashSessionRequiredOff": "Ouverture de caisse obligatoire désactivée"
   },
   "setup": {
     "alreadyCompleted": "La configuration a déjà été effectuée sur cette installation. Redirection vers la connexion…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "J’accepte les documents QualityTech POS suivants :",
     "timezoneHint": "Prérempli à partir de votre pays. Les établissements situés dans un pays couvrant plusieurs fuseaux horaires peuvent choisir leur fuseau local réel.",
     "timezoneLabel": "Fuseau horaire",
-    "welcome": "Bienvenue dans QualityTech POS"
+    "welcome": "Bienvenue dans QualityTech POS",
+    "featuresTitle": "Fonctionnalités",
+    "featuresSubtitle": "Choisissez les parties du logiciel que ce commerce utilisera.",
+    "featuresLaterHint": "Vous pourrez modifier ce choix à tout moment dans Paramètres."
   },
   "staff": {
     "addButton": "Ajouter un employé",

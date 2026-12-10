@@ -22,10 +22,16 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+export const CASH_SESSION_REQUIRED_EVENT = 'flo:cash-session-required';
+
 // Handle 401 responses
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.response?.status === 409 && error.response?.data?.code === 'CASH_SESSION_REQUIRED'
+      && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(CASH_SESSION_REQUIRED_EVENT));
+    }
     if (error.response?.status === 401 && typeof window !== 'undefined') {
       // KDS routes render inline login; avoid redirecting away to /auth/login.
       const isKdsPath = window.location.pathname.startsWith('/kds');

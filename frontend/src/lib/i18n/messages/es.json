@@ -312,7 +312,8 @@
     "openRegisterDone": "Caja abierta",
     "registerOpenSince": "Caja abierta desde las {time}, por {name}",
     "registerClosedNotice": "No hay caja abierta. Las ventas quedan con fondo cero.",
-    "closeRegister": "Cerrar caja"
+    "closeRegister": "Cerrar caja",
+    "openRegisterMandatoryHint": "La apertura de caja es obligatoria: no se pueden registrar ventas ni cobros hasta abrirla."
   },
   "kds": {
     "addonsLabel": "Adicionales",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "Documento, nombre o teléfono",
     "noCustomersFound": "No se encontró ningún cliente",
     "continueWithoutCustomer": "Continuar sin cliente",
-    "continueWithoutCustomerHint": "Para una venta ocasional. No quedará historial de este cliente."
+    "continueWithoutCustomerHint": "Para una venta ocasional. No quedará historial de este cliente.",
+    "registerRequired": "La caja está cerrada. Ábrala para poder vender.",
+    "registerRequiredAskCashier": "La caja está cerrada. Pida a un cajero o al administrador que la abra para poder vender."
   },
   "printTest": {
     "amt": "Total",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Compras",
     "enablePurchasesHint": "Registre lo que le compra a sus proveedores y súmelo a su inventario.",
     "enableReceivables": "Cartera",
-    "enableReceivablesHint": "Lleve el fiado de sus clientes y lo que usted le debe a sus proveedores."
+    "enableReceivablesHint": "Lleve el fiado de sus clientes y lo que usted le debe a sus proveedores.",
+    "cashSessionRequired": "Apertura de caja obligatoria",
+    "cashSessionRequiredHint": "Sin una caja abierta no se pueden crear ventas, cobros, fiados ni devoluciones.",
+    "cashSessionRequiredOn": "Apertura de caja obligatoria activada",
+    "cashSessionRequiredOff": "Apertura de caja obligatoria desactivada"
   },
   "setup": {
     "alreadyCompleted": "La configuración ya se completó en esta instalación. Redirigiendo al inicio de sesión…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "Acepto los",
     "timezoneHint": "Se completa con tu país. Los locales en países con varias zonas horarias pueden elegir su zona horaria real.",
     "timezoneLabel": "Zona horaria",
-    "welcome": "Bienvenido a QualityTech POS"
+    "welcome": "Bienvenido a QualityTech POS",
+    "featuresTitle": "Funcionalidades",
+    "featuresSubtitle": "Elija qué partes del programa quiere usar en este negocio.",
+    "featuresLaterHint": "Puede cambiar esto cuando quiera desde Ajustes."
   },
   "staff": {
     "addButton": "Agregar Personal",

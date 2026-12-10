@@ -312,7 +312,8 @@
     "openRegisterDone": "صندوق باز شد",
     "registerOpenSince": "صندوق از ساعت {time} باز است، توسط {name}",
     "registerClosedNotice": "هیچ صندوقی باز نیست. فروش‌ها با موجودی صفر ثبت می‌شوند.",
-    "closeRegister": "بستن صندوق"
+    "closeRegister": "بستن صندوق",
+    "openRegisterMandatoryHint": "باز کردن صندوق الزامی است: تا باز نشود هیچ فروش یا پرداختی ثبت نمی‌شود."
   },
   "kds": {
     "addonsLabel": "افزودنی‌ها",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "شماره شناسایی، نام یا تلفن",
     "noCustomersFound": "مشتری‌ای پیدا نشد",
     "continueWithoutCustomer": "ادامه بدون مشتری",
-    "continueWithoutCustomerHint": "برای یک فروش موردی. سابقه‌ای برای این مشتری ثبت نخواهد شد."
+    "continueWithoutCustomerHint": "برای یک فروش موردی. سابقه‌ای برای این مشتری ثبت نخواهد شد.",
+    "registerRequired": "صندوق بسته است. برای فروش آن را باز کنید.",
+    "registerRequiredAskCashier": "صندوق بسته است. از صندوقدار یا مالک بخواهید پیش از فروش آن را باز کند."
   },
   "printTest": {
     "amt": "مبلغ",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "خریدها",
     "enablePurchasesHint": "خریدهای خود از تأمین‌کنندگان را ثبت کنید و به موجودی بیفزایید.",
     "enableReceivables": "مطالبات",
-    "enableReceivablesHint": "بدهی مشتریان به خود و بدهی خود به تأمین‌کنندگان را پیگیری کنید."
+    "enableReceivablesHint": "بدهی مشتریان به خود و بدهی خود به تأمین‌کنندگان را پیگیری کنید.",
+    "cashSessionRequired": "صندوق باز الزامی است",
+    "cashSessionRequiredHint": "بدون صندوق باز، فروش، پرداخت، فروش نسیه و بازپرداخت مسدود است.",
+    "cashSessionRequiredOn": "صندوق باز اکنون الزامی است",
+    "cashSessionRequiredOff": "صندوق باز دیگر الزامی نیست"
   },
   "setup": {
     "alreadyCompleted": "راه‌اندازی در این نصب پیش‌تر انجام شده است. در حال بازگشت به ورود…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "من با QualityTech POS موافقم",
     "timezoneHint": "بر اساس کشور شما از پیش پر شده است. فروشگاه‌ها در کشورهای چندمنطقه‌ای می‌توانند منطقه زمانی واقعی خود را انتخاب کنند.",
     "timezoneLabel": "منطقه زمانی",
-    "welcome": "به QualityTech POS خوش آمدید"
+    "welcome": "به QualityTech POS خوش آمدید",
+    "featuresTitle": "قابلیت‌ها",
+    "featuresSubtitle": "انتخاب کنید این کسب‌وکار از کدام بخش‌های برنامه استفاده کند.",
+    "featuresLaterHint": "هر زمان بخواهید می‌توانید این را از تنظیمات تغییر دهید."
   },
   "staff": {
     "addButton": "افزودن کارمند",

@@ -312,7 +312,8 @@
     "openRegisterDone": "Register opened",
     "registerOpenSince": "Register open since {time}, opened by {name}",
     "registerClosedNotice": "No register is open. Sales are recorded with a zero float.",
-    "closeRegister": "Close register"
+    "closeRegister": "Close register",
+    "openRegisterMandatoryHint": "Opening the register is mandatory: no sales or payments can be recorded until it is open."
   },
   "kds": {
     "addonsLabel": "Add-ons",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "ID document, name, or phone",
     "noCustomersFound": "No customer found",
     "continueWithoutCustomer": "Continue without a customer",
-    "continueWithoutCustomerHint": "For a one-off sale. No history will be kept for this customer."
+    "continueWithoutCustomerHint": "For a one-off sale. No history will be kept for this customer.",
+    "registerRequired": "The register is closed. Open it to start selling.",
+    "registerRequiredAskCashier": "The register is closed. Ask a cashier or the owner to open it before selling."
   },
   "printTest": {
     "amt": "Amt",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Purchases",
     "enablePurchasesHint": "Record what you buy from suppliers, and add it to your stock.",
     "enableReceivables": "Receivables",
-    "enableReceivablesHint": "Track what customers owe you and what you owe your suppliers."
+    "enableReceivablesHint": "Track what customers owe you and what you owe your suppliers.",
+    "cashSessionRequired": "Require an open register",
+    "cashSessionRequiredHint": "Without an open register, sales, payments, credit sales and refunds are blocked.",
+    "cashSessionRequiredOn": "Open register is now required",
+    "cashSessionRequiredOff": "Open register is no longer required"
   },
   "setup": {
     "alreadyCompleted": "Setup has already been completed on this install. Redirecting to login…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "I agree to the QualityTech POS",
     "timezoneHint": "Pre-filled from your country. Stores in multi-timezone countries can choose their actual local timezone.",
     "timezoneLabel": "Timezone",
-    "welcome": "Welcome to QualityTech POS"
+    "welcome": "Welcome to QualityTech POS",
+    "featuresTitle": "Features",
+    "featuresSubtitle": "Choose which parts of the app this business will use.",
+    "featuresLaterHint": "You can change this anytime from Settings."
   },
   "staff": {
     "addButton": "Add Staff",

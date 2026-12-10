@@ -36,6 +36,9 @@ import { useSupportTicketStatus } from '@/hooks/useSupportTicketStatus';
 import { useSupportDiagnosticsPreview } from '@/hooks/useSupportDiagnosticsPreview';
 import { getCurrencySymbol, getCountryByCode } from '@/lib/countries';
 import { resolveScannedProduct } from '@/lib/scale-barcode';
+import { OpenRegisterModal } from '@/components/dashboard/OpenRegisterModal';
+import { CASH_SESSION_REQUIRED_EVENT } from '@/lib/api';
+import { hasRole, ROLE_ACCESS } from '@shared/role-permissions';
 import {
   buildAppendItemsFingerprint,
   clearAppendAttempt,
@@ -99,6 +102,7 @@ export default function POSPage() {
   // Vender sin caja abierta se avisa, no se impide: un olvido a las 7 de la
   // mañana no puede frenar el local entero. El cierre asumirá fondo cero.
   const [registerOpen, setRegisterOpen] = useState<boolean | null>(null);
+  const [registerRequired, setRegisterRequired] = useState(false);
   const [editingCartItem, setEditingCartItem] = useState<CartItem | null>(null);
   const [checkoutTable, setCheckoutTable] = useState<Table | null>(null);
   const [paymentBill, setPaymentBill] = useState<Bill | null>(null);
@@ -489,11 +493,27 @@ export default function POSPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRestaurant, setBillingType, setTablesRequired, setKotPrintingEnabled]);
 
-  useEffect(() => {
+  const refreshRegister = useCallback(() => {
     api.get('/cash-sessions/current')
-      .then((res) => setRegisterOpen(Boolean(res.data?.session)))
+      .then((res) => {
+        setRegisterOpen(Boolean(res.data?.session));
+        setRegisterRequired(res.data?.required === true);
+      })
       .catch(() => setRegisterOpen(null));
   }, []);
+
+  useEffect(() => {
+    refreshRegister();
+    const onRequired = () => {
+      setRegisterRequired(true);
+      setRegisterOpen(false);
+    };
+    window.addEventListener(CASH_SESSION_REQUIRED_EVENT, onRequired);
+    return () => window.removeEventListener(CASH_SESSION_REQUIRED_EVENT, onRequired);
+  }, [refreshRegister]);
+
+  const registerBlocking = registerRequired && registerOpen === false;
+  const canOpenRegister = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManagerCashier);
 
   const handleProductClick = (product: Product) => {
     // Always open modal so user can add notes and adjust quantity
@@ -1051,8 +1071,11 @@ export default function POSPage() {
       {registerOpen === false && (
         <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle size={15} className="shrink-0" />
-          <span>{t('noOpenRegister')}</span>
+          <span>{registerBlocking ? t(canOpenRegister ? 'registerRequired' : 'registerRequiredAskCashier') : t('noOpenRegister')}</span>
         </div>
+      )}
+      {registerBlocking && canOpenRegister && (
+        <OpenRegisterModal open mandatory onOpenChange={() => {}} onOpened={refreshRegister} />
       )}
       {supportError && (
         <div className="fixed bottom-4 start-4 z-50 w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-red-200 bg-card p-4 shadow-xl">

@@ -5,7 +5,7 @@ import { cloudSync, DEFAULT_CLOUD_SERVER_URL, normalizeCloudServerUrl } from '..
 import { googleDrive } from '../services/google-drive';
 import { requireRole } from '../middleware/security';
 import { MODULE_SETTING_KEYS } from '../../shared/modules';
-import { ROLE_ACCESS } from '../../shared/role-permissions';
+import { ROLE_ACCESS, hasRole } from '../../shared/role-permissions';
 import { requireMasterPin } from '../middleware/master-pin';
 import { resolveTaxIdFormat, validateTaxRegistrationNumber } from '../services/tax';
 import { sendEvent } from '../services/telemetry';
@@ -861,6 +861,7 @@ const ALLOWED_WILDCARD_KEYS = new Set([
   'kds_default_view',
   'printer_method', 'paper_size', 'bill_template', 'bill_footer_message', 'printer_trim_decimals',
   'cash_drawer_pulse_enabled', 'cash_drawer_pulse_methods',
+  'cash_session_required',
   'telemetry_enabled',
   'diagnostics_consent',
   'kds_enabled', 'server_app_enabled', 'kot_printing_enabled',
@@ -968,6 +969,14 @@ router.put('/:key', settingsWriteRateLimit, requireRole(...ROLE_ACCESS.ownerMana
     // avisar, dejando el interruptor diciendo una cosa y el backend haciendo otra.
     if (MODULE_SETTING_KEYS.includes(String(req.params.key)) && !['true', 'false'].includes(String(value))) {
       return res.status(400).json({ error: 'Module setting must be "true" or "false"' });
+    }
+    if (req.params.key === 'cash_session_required') {
+      if (!['true', 'false'].includes(String(value))) {
+        return res.status(400).json({ error: 'cash_session_required must be "true" or "false"' });
+      }
+      if (!hasRole((req as any).user?.role, ROLE_ACCESS.owner)) {
+        return res.status(403).json({ error: 'Only the owner can change the cash session requirement' });
+      }
     }
     let valueToPersist: unknown = value;
     if (req.params.key === 'currency') {

@@ -312,7 +312,8 @@
     "openRegisterDone": "Caixa aberto",
     "registerOpenSince": "Caixa aberto desde {time}, por {name}",
     "registerClosedNotice": "Nenhum caixa aberto. As vendas ficam com fundo zero.",
-    "closeRegister": "Fechar caixa"
+    "closeRegister": "Fechar caixa",
+    "openRegisterMandatoryHint": "A abertura do caixa é obrigatória: nenhuma venda ou pagamento pode ser registrado até abri-lo."
   },
   "kds": {
     "addonsLabel": "Adicionais",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "Documento, nome ou telefone",
     "noCustomersFound": "Nenhum cliente encontrado",
     "continueWithoutCustomer": "Continuar sem cliente",
-    "continueWithoutCustomerHint": "Para uma venda avulsa. Não ficará histórico deste cliente."
+    "continueWithoutCustomerHint": "Para uma venda avulsa. Não ficará histórico deste cliente.",
+    "registerRequired": "O caixa está fechado. Abra-o para poder vender.",
+    "registerRequiredAskCashier": "O caixa está fechado. Peça a um caixa ou ao proprietário que o abra antes de vender."
   },
   "printTest": {
     "amt": "Total",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Compras",
     "enablePurchasesHint": "Registre o que compra dos fornecedores e some ao seu estoque.",
     "enableReceivables": "Contas a receber",
-    "enableReceivablesHint": "Acompanhe o que os clientes te devem e o que você deve aos fornecedores."
+    "enableReceivablesHint": "Acompanhe o que os clientes te devem e o que você deve aos fornecedores.",
+    "cashSessionRequired": "Abertura de caixa obrigatória",
+    "cashSessionRequiredHint": "Sem um caixa aberto, vendas, pagamentos, vendas a prazo e reembolsos ficam bloqueados.",
+    "cashSessionRequiredOn": "Abertura de caixa obrigatória ativada",
+    "cashSessionRequiredOff": "Abertura de caixa obrigatória desativada"
   },
   "setup": {
     "alreadyCompleted": "A configuração já foi concluída nesta instalação. Redirecionando para o login…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "Eu concordo com o QualityTech POS",
     "timezoneHint": "Pré-preenchido pelo seu país. Lojas em países com vários fusos horários podem escolher seu fuso horário real.",
     "timezoneLabel": "Fuso horário",
-    "welcome": "Bem-vindo ao QualityTech POS"
+    "welcome": "Bem-vindo ao QualityTech POS",
+    "featuresTitle": "Funcionalidades",
+    "featuresSubtitle": "Escolha quais partes do programa este negócio vai usar.",
+    "featuresLaterHint": "Você pode alterar isso a qualquer momento em Configurações."
   },
   "staff": {
     "addButton": "Adicionar Funcionário",

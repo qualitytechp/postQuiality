@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { BRAND, CLOUD_SERVICES_ENABLED } from '@shared/brand';
+import { SETUP_FEATURES, defaultSetupFeatures, type SetupFeatureChoices, type SetupFeatureKey } from '@shared/setup-features';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { usePosSettingsStore } from '@/store/pos-settings';
@@ -61,6 +62,17 @@ function LegalLink({ path, label }: { path: string; label: string }) {
     </a>
   );
 }
+const SETUP_FEATURE_LABELS: Record<SetupFeatureKey, { label: string; hint: string }> = {
+  cash_session_required: { label: 'cashSessionRequired', hint: 'cashSessionRequiredHint' },
+  receivables_enabled: { label: 'enableReceivables', hint: 'enableReceivablesHint' },
+  purchases_enabled: { label: 'enablePurchases', hint: 'enablePurchasesHint' },
+  loyalty_enabled: { label: 'loyaltyProgram', hint: 'loyaltyHint' },
+  split_checks_enabled: { label: 'splitChecks', hint: 'splitChecksHint' },
+  kds_enabled: { label: 'kdsEnabledToggle', hint: 'kdsEnabledToggleHint' },
+  kot_printing_enabled: { label: 'kotPrintingEnabledToggle', hint: 'kotPrintingEnabledToggleHint' },
+  server_app_enabled: { label: 'serverApp', hint: 'serverAppEnabledHint' },
+};
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SUSPECT_EMAIL_TLDS = new Set(['example', 'invalid', 'lcaol', 'local', 'localhost', 'test']);
 
@@ -86,6 +98,7 @@ export default function SetupPage() {
   const [showConfirmMasterPin, setShowConfirmMasterPin] = useState(false);
   const [profile, setProfile] = useState<SetupProfile>('express');
   const [serviceModel, setServiceModel] = useState<ServiceModel>('qsr');
+  const [features, setFeatures] = useState<SetupFeatureChoices>(() => defaultSetupFeatures());
   // Wizard language follows shared store to update translations immediately.
   const language = usePosSettingsStore((s) => s.language);
   const setStoreLanguage = usePosSettingsStore((s) => s.setLanguage);
@@ -129,6 +142,7 @@ export default function SetupPage() {
   };
   const passwordMeetsRequirements = form.password.length === 0 || isPasswordValid(form.password);
   const t = useTranslations('setup');
+  const tSettings = useTranslations('settings');
   const locale = useLocale();
 
   useEffect(() => {
@@ -254,6 +268,7 @@ export default function SetupPage() {
         cloud_server_url: cloudServerUrl.trim() || DEFAULT_CLOUD_SERVER_URL,
         email_product_updates: productUpdates,
         email_marketing: marketing,
+        features,
         ...countryPayload,
       });
       completeSetup();
@@ -274,7 +289,7 @@ export default function SetupPage() {
         </div>
 
         <div className="flex justify-center gap-2 mb-8">
-          {[1, 2, 3, 4, 5, 6].map((s) => (
+          {[1, 2, 3, 4, 5, 6, 7].map((s) => (
             <div
               key={s}
               className={`w-3 h-3 rounded-full transition-colors ${
@@ -789,6 +804,44 @@ export default function SetupPage() {
                     );
                   })}
                 </div>
+
+                <Button onClick={() => setStep(7)} className="w-full" size="lg">
+                  {t('continue')} <ArrowRight className="w-4 h-4 ms-2 rtl-flip" />
+                </Button>
+              </div>
+            )}
+
+            {step === 7 && (
+              <div className="space-y-6">
+                <button
+                  onClick={() => setStep(6)}
+                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4 rtl-flip" /> {t('back')}
+                </button>
+
+                <div className="text-center">
+                  <h2 className="text-xl font-semibold mb-2">{t('featuresTitle')}</h2>
+                  <p className="text-muted-foreground text-sm">{t('featuresSubtitle')}</p>
+                </div>
+
+                <div className="divide-y divide-border rounded-xl border border-border">
+                  {SETUP_FEATURES.map(({ key }) => (
+                    <label key={key} className="flex cursor-pointer items-start justify-between gap-4 p-4">
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-medium">{tSettings(SETUP_FEATURE_LABELS[key].label)}</span>
+                        <span className="block text-sm text-muted-foreground">{tSettings(SETUP_FEATURE_LABELS[key].hint)}</span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        className="mt-1 h-5 w-5 shrink-0 accent-primary"
+                        checked={features[key]}
+                        onChange={(e) => setFeatures((prev) => ({ ...prev, [key]: e.target.checked }))}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground text-center">{t('featuresLaterHint')}</p>
 
                 <Button onClick={handleCompleteSetup} disabled={loading} className="w-full" size="lg">
                   {loading ? t('completingSetup') : (

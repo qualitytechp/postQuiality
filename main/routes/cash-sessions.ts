@@ -13,7 +13,7 @@
  * Abrir es tarea operativa (dueño, gerente o cajero); cerrar sigue siendo del
  * dueño, porque es el control.
  */
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { getDatabase, getSettingValue, localDateInTimezone, now } from '../db';
 import { requireRole } from '../middleware/security';
 import { ROLE_ACCESS } from '../../shared/role-permissions';
@@ -49,11 +49,45 @@ export function getOpenCashSession(db: ReturnType<typeof getDatabase>): any | nu
   `).get() ?? null;
 }
 
+export const CASH_SESSION_REQUIRED_SETTING = 'cash_session_required';
+export const CASH_SESSION_REQUIRED_CODE = 'CASH_SESSION_REQUIRED';
+
+export function isCashSessionRequired(): boolean {
+  return getSettingValue(CASH_SESSION_REQUIRED_SETTING) === 'true';
+}
+
+/** Rutas que mueven dinero o crean ventas: con caja obligatoria, sin caja abierta no pasan. */
+export const CASH_SESSION_GUARDED_POST_PATHS = [
+  '/api/orders',
+  '/api/orders/:id/items',
+  '/api/bills/generate',
+  '/api/bills/:id/payment',
+  '/api/bills/:id/payments',
+  '/api/bills/:id/credit',
+  '/api/bills/:id/split-check',
+  '/api/refunds',
+];
+
+export function requireOpenCashSession(_req: Request, res: Response, next: NextFunction): void {
+  try {
+    if (!isCashSessionRequired() || getOpenCashSession(getDatabase())) {
+      next();
+      return;
+    }
+    res.status(409).json({
+      error: 'The cash register must be opened before selling',
+      code: CASH_SESSION_REQUIRED_CODE,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // ── GET /current — la caja abierta, para el aviso y el flujo de cierre ──────
 router.get('/current', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const session = getOpenCashSession(getDatabase());
-    res.json({ session });
+    res.json({ session, required: isCashSessionRequired() });
   } catch (error: any) {
     console.error('[CashSessions] Internal error:', error);
     res.status(500).json({ error: 'Internal server error' });

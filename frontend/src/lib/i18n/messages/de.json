@@ -312,7 +312,8 @@
     "openRegisterDone": "Kasse geöffnet",
     "registerOpenSince": "Kasse offen seit {time}, geöffnet von {name}",
     "registerClosedNotice": "Keine Kasse geöffnet. Verkäufe werden mit Wechselgeld null erfasst.",
-    "closeRegister": "Kasse schließen"
+    "closeRegister": "Kasse schließen",
+    "openRegisterMandatoryHint": "Das Öffnen der Kasse ist Pflicht: Bis dahin können keine Verkäufe oder Zahlungen erfasst werden."
   },
   "kds": {
     "addonsLabel": "Zusätze",
@@ -745,7 +746,9 @@
     "customerSearchPlaceholder": "Ausweisnummer, Name oder Telefon",
     "noCustomersFound": "Kein Kunde gefunden",
     "continueWithoutCustomer": "Ohne Kunden fortfahren",
-    "continueWithoutCustomerHint": "Für einen Gelegenheitsverkauf. Für diesen Kunden wird kein Verlauf gespeichert."
+    "continueWithoutCustomerHint": "Für einen Gelegenheitsverkauf. Für diesen Kunden wird kein Verlauf gespeichert.",
+    "registerRequired": "Die Kasse ist geschlossen. Öffnen Sie sie, um zu verkaufen.",
+    "registerRequiredAskCashier": "Die Kasse ist geschlossen. Bitten Sie einen Kassierer oder den Inhaber, sie zu öffnen."
   },
   "printTest": {
     "amt": "Betrag",
@@ -1844,7 +1847,11 @@
     "enablePurchases": "Einkäufe",
     "enablePurchasesHint": "Erfassen Sie Ihre Lieferanteneinkäufe und buchen Sie sie in den Bestand.",
     "enableReceivables": "Forderungen",
-    "enableReceivablesHint": "Behalten Sie im Blick, was Kunden Ihnen schulden und was Sie Lieferanten schulden."
+    "enableReceivablesHint": "Behalten Sie im Blick, was Kunden Ihnen schulden und was Sie Lieferanten schulden.",
+    "cashSessionRequired": "Geöffnete Kasse erforderlich",
+    "cashSessionRequiredHint": "Ohne geöffnete Kasse sind Verkäufe, Zahlungen, Anschreiben und Erstattungen gesperrt.",
+    "cashSessionRequiredOn": "Geöffnete Kasse ist jetzt erforderlich",
+    "cashSessionRequiredOff": "Geöffnete Kasse ist nicht mehr erforderlich"
   },
   "setup": {
     "alreadyCompleted": "Die Ersteinrichtung wurde bereits abgeschlossen. Weiterleitung zur Anmeldung…",
@@ -1940,7 +1947,10 @@
     "termsIntro": "Ich stimme den Nutzungsbedingungen von QualityTech POS zu",
     "timezoneHint": "Aus Ihrem Land vorausgefüllt. Geschäfte in Ländern mit mehreren Zeitzonen können ihre tatsächliche lokale Zeitzone auswählen.",
     "timezoneLabel": "Zeitzone",
-    "welcome": "Willkommen"
+    "welcome": "Willkommen",
+    "featuresTitle": "Funktionen",
+    "featuresSubtitle": "Wählen Sie, welche Teile der App dieses Geschäft nutzt.",
+    "featuresLaterHint": "Sie können dies jederzeit in den Einstellungen ändern."
   },
   "staff": {
     "addButton": "Personal hinzufügen",

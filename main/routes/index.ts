@@ -10,7 +10,7 @@ import { orderItemRoutes } from './order-items';
 import { billRoutes, syncUnpaidBillsForOrder, getTenantCurrency } from './bills';
 import { refundRoutes } from './refunds';
 import { cashClosureRoutes } from './cash-closures';
-import { cashSessionRoutes } from './cash-sessions';
+import { cashSessionRoutes, CASH_SESSION_GUARDED_POST_PATHS, requireOpenCashSession } from './cash-sessions';
 import { reportQueryRoutes } from './report-query';
 import { tableRoutes } from './tables';
 import { kitchenStationRoutes } from './kitchen-stations';
@@ -82,6 +82,8 @@ const inlineOrderWriteRateLimit = expressRateLimit({ windowMs: 60 * 1000, limit:
 export function registerRoutes(app: Express): void {
   // Auth routes
   app.use('/api/auth', authRoutes);
+
+  app.post(CASH_SESSION_GUARDED_POST_PATHS, requireOpenCashSession);
 
   // Resource routes
   app.use('/api/categories', categoryRoutes);
