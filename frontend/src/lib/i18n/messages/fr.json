@@ -803,7 +803,21 @@
     "saleOnCredit": "Vente n° {number} à crédit. Reste dû : {amount}.",
     "salePartiallyPaid": "Vente n° {number} enregistrée avec un acompte. Reste dû : {amount}.",
     "salePaidWithPoints": "Vente n° {number} enregistrée ! {points} points de fidélité crédités.",
-    "processSaleFailed": "Impossible d’enregistrer la vente"
+    "processSaleFailed": "Impossible d’enregistrer la vente",
+    "postSaleTitle": "Vente n°{number} enregistrée",
+    "postSaleChange": "Monnaie à rendre",
+    "postSalePrint": "Imprimer le reçu",
+    "postSalePrintCopy": "Imprimer une autre copie",
+    "postSalePrintBilledTo": "Imprimer au nom de…",
+    "postSaleNoPrint": "Ne pas imprimer",
+    "postSaleDone": "Terminé",
+    "postSaleAlreadyPrinted": "Le reçu a été imprimé automatiquement.",
+    "postSaleBilledToName": "Nom",
+    "postSaleBilledToDocument": "N° d'identité / fiscal",
+    "postSaleBilledToHint": "Imprimé sur ce reçu uniquement ; non enregistré avec la vente.",
+    "postSalePickCustomer": "Rechercher un client",
+    "postSalePickCustomerHint": "Choisissez un client pour remplir le nom et le numéro.",
+    "postSaleBack": "Retour"
   },
   "printTest": {
     "amt": "Montant",
@@ -890,7 +904,12 @@
       "columns": "Colonnes",
       "wrapHint": "Si la ligne suivante passe à la ligne, choisissez un nombre de colonnes inférieur.",
       "success": "Si vous pouvez lire ceci, votre imprimante fonctionne !"
-    }
+    },
+    "cashier": "Caissier",
+    "customerDocument": "N° identité",
+    "itemCount": "Articles",
+    "cashTendered": "Reçu",
+    "change": "Rendu"
   },
   "products": {
     "addAddon": "Ajouter une option",

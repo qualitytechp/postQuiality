@@ -803,7 +803,21 @@
     "saleOnCredit": "Verkauf #{number} angeschrieben. {amount} offen.",
     "salePartiallyPaid": "Verkauf #{number} mit Anzahlung erfasst. {amount} offen.",
     "salePaidWithPoints": "Verkauf #{number} erfasst! {points} Treuepunkte gutgeschrieben.",
-    "processSaleFailed": "Verkauf konnte nicht erfasst werden"
+    "processSaleFailed": "Verkauf konnte nicht erfasst werden",
+    "postSaleTitle": "Verkauf Nr. {number} erfasst",
+    "postSaleChange": "Rückgeld",
+    "postSalePrint": "Beleg drucken",
+    "postSalePrintCopy": "Weitere Kopie drucken",
+    "postSalePrintBilledTo": "Auf Namen drucken…",
+    "postSaleNoPrint": "Nicht drucken",
+    "postSaleDone": "Fertig",
+    "postSaleAlreadyPrinted": "Der Beleg wurde automatisch gedruckt.",
+    "postSaleBilledToName": "Name des Kunden",
+    "postSaleBilledToDocument": "Ausweis- / Steuernummer",
+    "postSaleBilledToHint": "Nur auf diesem Beleg; wird nicht beim Verkauf gespeichert.",
+    "postSalePickCustomer": "Kunden suchen",
+    "postSalePickCustomerHint": "Kunden wählen, um Name und Nummer auszufüllen.",
+    "postSaleBack": "Zurück"
   },
   "printTest": {
     "amt": "Betrag",
@@ -890,7 +904,12 @@
       "columns": "Spalten",
       "wrapHint": "Wenn die nächste Zeile umbricht, wählen Sie eine kleinere Spaltenanzahl.",
       "success": "Wenn Sie dies lesen können, funktioniert Ihr Drucker!"
-    }
+    },
+    "cashier": "Kassierer",
+    "customerDocument": "Ausweis-/St.-Nr.",
+    "itemCount": "Artikel",
+    "cashTendered": "Erhalten",
+    "change": "Wechselgeld"
   },
   "products": {
     "addAddon": "Zusatz hinzufügen",

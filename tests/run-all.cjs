@@ -60,6 +60,7 @@ const SUITES = [
   'test:merchant-print-templates',
   'test:merchant-template-transfer',
   'test:print-document',
+  'test:counter-receipt-extras',
   'test:print-kernel',
   'test:translations',
   'test:print-labels',

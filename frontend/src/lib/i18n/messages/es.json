@@ -803,7 +803,21 @@
     "saleOnCredit": "Venta #{number} fiada. Queda debiendo {amount}.",
     "salePartiallyPaid": "Venta #{number} registrada con un abono. Queda debiendo {amount}.",
     "salePaidWithPoints": "¡Venta #{number} registrada! {points} puntos de fidelidad acreditados.",
-    "processSaleFailed": "No se pudo registrar la venta"
+    "processSaleFailed": "No se pudo registrar la venta",
+    "postSaleTitle": "Venta #{number} registrada",
+    "postSaleChange": "Cambio a entregar",
+    "postSalePrint": "Imprimir comprobante",
+    "postSalePrintCopy": "Imprimir otra copia",
+    "postSalePrintBilledTo": "Imprimir a nombre de…",
+    "postSaleNoPrint": "No imprimir",
+    "postSaleDone": "Listo",
+    "postSaleAlreadyPrinted": "El comprobante se imprimió automáticamente.",
+    "postSaleBilledToName": "Nombre",
+    "postSaleBilledToDocument": "CC / NIT",
+    "postSaleBilledToHint": "Solo sale en este comprobante; no se guarda en la venta.",
+    "postSalePickCustomer": "Buscar cliente",
+    "postSalePickCustomerHint": "Elija un cliente para llenar el nombre y el documento.",
+    "postSaleBack": "Volver"
   },
   "printTest": {
     "amt": "Total",
@@ -890,7 +904,12 @@
       "columns": "Columnas",
       "wrapHint": "Si la siguiente línea se corta, elija un valor de columnas menor.",
       "success": "¡Si puede leer esto, su impresora funciona!"
-    }
+    },
+    "cashier": "Usuario",
+    "customerDocument": "CC/NIT",
+    "itemCount": "Artículos",
+    "cashTendered": "Recibido",
+    "change": "Cambio"
   },
   "products": {
     "addAddon": "Agregar adicional",

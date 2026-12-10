@@ -41,6 +41,17 @@ export interface BillBusinessOptions {
   showCustomerPhone?: boolean;
   showTableNumber?: boolean;
   isReprint?: boolean;
+  /** Counter-receipt extras; print-only and never persisted. */
+  cashierName?: string;
+  billedTo?: BilledTo;
+  showItemCount?: boolean;
+  showCashChange?: boolean;
+}
+
+/** Print-only "billed to" identity typed at the counter. */
+export interface BilledTo {
+  name: string;
+  document?: string;
 }
 
 function maskPhoneOnReceipt(phone: string): string {
@@ -113,12 +124,21 @@ function baseDirectionFor(languages: ResolvedPrintLanguages): ReturnType<typeof 
   }
 }
 
-function parsePaymentDetails(raw: Bill['payment_details']): Array<{ method: string; amount: number }> {
+function parsePaymentDetails(
+  raw: Bill['payment_details'],
+  withCashChange: boolean,
+): Array<{ method: string; amount: number; tendered?: number; change?: number }> {
   if (!Array.isArray(raw)) return [];
-  return raw.map((entry) => ({
-    method: String(entry?.method ?? ''),
-    amount: Number(entry?.amount) || 0,
-  }));
+  return raw.map((entry) => {
+    const tendered = Number(entry?.tendered_amount);
+    const change = Number(entry?.change_amount);
+    return {
+      method: String(entry?.method ?? ''),
+      amount: Number(entry?.amount) || 0,
+      ...(withCashChange && Number.isFinite(tendered) && tendered > 0 ? { tendered } : {}),
+      ...(withCashChange && Number.isFinite(change) && change > 0 ? { change } : {}),
+    };
+  });
 }
 
 /** Normalize a Bill and nested Order into authoritative PrintData. */
@@ -134,6 +154,7 @@ export function buildBillPrintData(bill: Bill, opts: BillBusinessOptions = {}): 
   const items = order?.items ?? [];
 
   const showTaxId = opts.includeTaxId === true && !!opts.taxRegistrationNumber;
+  const billedToName = opts.billedTo?.name?.trim() ?? '';
 
   return {
     isReprint: opts.isReprint === true,
@@ -183,7 +204,7 @@ export function buildBillPrintData(bill: Bill, opts: BillBusinessOptions = {}): 
       deliveryCharge: Number(bill?.delivery_charge) || 0,
       packagingCharge: Number(bill?.packaging_charge) || 0,
       taxComponents: resolveTaxComponents(bill),
-      payments: parsePaymentDetails(bill?.payment_details),
+      payments: parsePaymentDetails(bill?.payment_details, opts.showCashChange === true),
       pointsEarned: Number(bill?.points_earned) || 0,
       pointsRedeemed: Number(bill?.points_redeemed) || 0,
       pointsBalance: Object.prototype.hasOwnProperty.call(bill || {}, 'points_balance')
@@ -198,8 +219,8 @@ export function buildBillPrintData(bill: Bill, opts: BillBusinessOptions = {}): 
       taxIdLabel: String(opts.taxIdLabel ?? ''),
       instagramHandle: String(opts.instagramHandle ?? ''),
       footerNote: String(opts.footerNote ?? ''),
-      customerName: String(customer?.name ?? ''),
-      customerPhone: opts.maskCustomerPhone === true
+      customerName: billedToName || String(customer?.name ?? ''),
+      customerPhone: billedToName ? '' : opts.maskCustomerPhone === true
         ? maskPhoneOnReceipt(rasterCustomerPhone)
         : customerPhone,
       showName: opts.showBusinessName !== false,
@@ -208,8 +229,11 @@ export function buildBillPrintData(bill: Bill, opts: BillBusinessOptions = {}): 
       showTaxId: showTaxId ? 'force' : 'never',
       showTaxBreakdown: opts.showTaxBreakdown === true,
       showTableNumber: opts.showTableNumber !== false,
-      showCustomerName: opts.showCustomerName !== false,
+      showCustomerName: billedToName.length > 0 || opts.showCustomerName !== false,
       showCustomerPhone: opts.showCustomerPhone !== false,
+      ...(billedToName && opts.billedTo?.document?.trim() ? { customerDocument: opts.billedTo.document.trim() } : {}),
+      ...(opts.cashierName?.trim() ? { cashierName: opts.cashierName.trim() } : {}),
+      ...(opts.showItemCount === true ? { showItemCount: true } : {}),
     },
   };
 }

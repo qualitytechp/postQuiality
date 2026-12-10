@@ -803,7 +803,21 @@
     "saleOnCredit": "فروش شماره {number} به‌صورت نسیه ثبت شد. {amount} بدهکار است.",
     "salePartiallyPaid": "فروش شماره {number} با پرداخت جزئی ثبت شد. {amount} بدهکار است.",
     "salePaidWithPoints": "فروش شماره {number} ثبت شد! {points} امتیاز وفاداری افزوده شد.",
-    "processSaleFailed": "ثبت فروش انجام نشد"
+    "processSaleFailed": "ثبت فروش انجام نشد",
+    "postSaleTitle": "فروش #{number} ثبت شد",
+    "postSaleChange": "باقی‌مانده پول",
+    "postSalePrint": "چاپ رسید",
+    "postSalePrintCopy": "چاپ نسخهٔ دیگر",
+    "postSalePrintBilledTo": "چاپ به نام…",
+    "postSaleNoPrint": "چاپ نشود",
+    "postSaleDone": "تمام",
+    "postSaleAlreadyPrinted": "رسید به‌طور خودکار چاپ شد.",
+    "postSaleBilledToName": "نام",
+    "postSaleBilledToDocument": "کد ملی / اقتصادی",
+    "postSaleBilledToHint": "فقط روی همین رسید چاپ می‌شود و در فروش ذخیره نمی‌شود.",
+    "postSalePickCustomer": "جستجوی مشتری",
+    "postSalePickCustomerHint": "برای پر کردن نام و شناسه یک مشتری انتخاب کنید.",
+    "postSaleBack": "بازگشت"
   },
   "printTest": {
     "amt": "مبلغ",
@@ -890,7 +904,12 @@
       "columns": "ستون‌ها",
       "wrapHint": "اگر خط بعدی شکسته شد، مقدار ستون کوچک‌تری انتخاب کنید.",
       "success": "اگر این را می‌خوانید، چاپگر شما کار می‌کند!"
-    }
+    },
+    "cashier": "صندوقدار",
+    "customerDocument": "کد ملی/اقتصادی",
+    "itemCount": "تعداد اقلام",
+    "cashTendered": "دریافتی",
+    "change": "باقی‌مانده"
   },
   "products": {
     "addAddon": "افزودن افزودنی",

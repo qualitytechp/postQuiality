@@ -803,7 +803,21 @@
     "saleOnCredit": "#{number} numaralı satış veresiye kaydedildi. {amount} bakiye kaldı.",
     "salePartiallyPaid": "#{number} numaralı satış kısmi ödemeyle kaydedildi. {amount} bakiye kaldı.",
     "salePaidWithPoints": "#{number} numaralı satış kaydedildi! {points} sadakat puanı kazanıldı.",
-    "processSaleFailed": "Satış kaydedilemedi"
+    "processSaleFailed": "Satış kaydedilemedi",
+    "postSaleTitle": "#{number} numaralı satış kaydedildi",
+    "postSaleChange": "Verilecek para üstü",
+    "postSalePrint": "Fişi yazdır",
+    "postSalePrintCopy": "Bir kopya daha yazdır",
+    "postSalePrintBilledTo": "Adına yazdır…",
+    "postSaleNoPrint": "Yazdırma",
+    "postSaleDone": "Tamam",
+    "postSaleAlreadyPrinted": "Fiş otomatik olarak yazdırıldı.",
+    "postSaleBilledToName": "Ad",
+    "postSaleBilledToDocument": "TC / Vergi No",
+    "postSaleBilledToHint": "Yalnızca bu fişte görünür; satışa kaydedilmez.",
+    "postSalePickCustomer": "Müşteri bul",
+    "postSalePickCustomerHint": "Ad ve numarayı doldurmak için bir müşteri seçin.",
+    "postSaleBack": "Geri"
   },
   "printTest": {
     "amt": "Tutar",
@@ -890,7 +904,12 @@
       "columns": "Sütun Genişliği",
       "wrapHint": "Bir sonraki satır taşarsa daha küçük bir sütun değeri seçin.",
       "success": "Bu metni okuyabiliyorsanız yazıcınız başarıyla çalışıyor!"
-    }
+    },
+    "cashier": "Kasiyer",
+    "customerDocument": "TC/Vergi No",
+    "itemCount": "Ürün sayısı",
+    "cashTendered": "Alınan",
+    "change": "Para üstü"
   },
   "products": {
     "addAddon": "Eklenti Ekle",

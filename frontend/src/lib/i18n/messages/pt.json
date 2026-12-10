@@ -803,7 +803,21 @@
     "saleOnCredit": "Venda #{number} fiada. Falta pagar {amount}.",
     "salePartiallyPaid": "Venda #{number} registrada com um pagamento parcial. Falta pagar {amount}.",
     "salePaidWithPoints": "Venda #{number} registrada! {points} pontos de fidelidade creditados.",
-    "processSaleFailed": "Não foi possível registrar a venda"
+    "processSaleFailed": "Não foi possível registrar a venda",
+    "postSaleTitle": "Venda #{number} registrada",
+    "postSaleChange": "Troco a entregar",
+    "postSalePrint": "Imprimir recibo",
+    "postSalePrintCopy": "Imprimir outra via",
+    "postSalePrintBilledTo": "Imprimir em nome de…",
+    "postSaleNoPrint": "Não imprimir",
+    "postSaleDone": "Concluído",
+    "postSaleAlreadyPrinted": "O recibo foi impresso automaticamente.",
+    "postSaleBilledToName": "Nome",
+    "postSaleBilledToDocument": "CPF / CNPJ",
+    "postSaleBilledToHint": "Aparece só neste recibo; não é salvo na venda.",
+    "postSalePickCustomer": "Buscar cliente",
+    "postSalePickCustomerHint": "Escolha um cliente para preencher o nome e o documento.",
+    "postSaleBack": "Voltar"
   },
   "printTest": {
     "amt": "Total",
@@ -890,7 +904,12 @@
       "columns": "Colunas",
       "wrapHint": "Se a próxima linha quebrar, escolha um valor de colunas menor.",
       "success": "Se você consegue ler isto, sua impressora está funcionando!"
-    }
+    },
+    "cashier": "Operador",
+    "customerDocument": "CPF/CNPJ",
+    "itemCount": "Itens",
+    "cashTendered": "Recebido",
+    "change": "Troco"
   },
   "products": {
     "addAddon": "Adicionar Adicional",

@@ -13,6 +13,7 @@ import {
   buildFrontendBillDocument,
   printLabelResolver,
   resolveBillPrintLanguages,
+  type BilledTo,
 } from './print-document';
 import {
   getBlock,
@@ -64,6 +65,11 @@ export interface ReceiptOptions {
   languages?: ResolvedPrintLanguages;
   /** Selected thermal text capabilities; defaults to generic ESC/POS safety. */
   capabilities?: ThermalPrinterCapabilities;
+  /** Counter-receipt extras; print-only and never persisted. */
+  cashierName?: string;
+  billedTo?: BilledTo;
+  showItemCount?: boolean;
+  showCashChange?: boolean;
 }
 
 function printReprintBanner(
@@ -243,6 +249,10 @@ function buildReceiptEnvironment(
     isReprint: opts.isReprint,
     trimDecimals: opts.trimDecimals,
     languages,
+    cashierName: opts.cashierName,
+    billedTo: opts.billedTo,
+    showItemCount: opts.showItemCount,
+    showCashChange: opts.showCashChange,
   });
   return {
     document,
@@ -431,6 +441,9 @@ export function buildClassicReceiptBytes(
   if (customer?.phone) {
     enc.text(maskPhoneOnReceipt(customer.phone.text)).newline();
   }
+  if (customer?.document) {
+    safePrinterText(enc, `${labelOf(customer.document.label)}: ${customer.document.value.text}`, warnings, false, arabicShaping, cols).newline();
+  }
 
   if (meta) {
     enc.size('small');
@@ -445,6 +458,10 @@ export function buildClassicReceiptBytes(
       false,
       arabicShaping,
     );
+    if (meta.cashier) {
+      enc.newline();
+      safePrinterText(enc, truncate(`${labelOf(meta.cashier.label)}: ${meta.cashier.name.text}`, cols), warnings, false, arabicShaping);
+    }
     enc
       .newline()
       .size('normal')
@@ -494,6 +511,9 @@ export function buildClassicReceiptBytes(
   }
 
   enc.rule({ style: 'single' });
+  if (items?.itemCount) {
+    safePrinterText(enc, `${labelOf(items.itemCount.label)}: ${items.itemCount.count}`, warnings, false, arabicShaping).newline();
+  }
 
   // Totals
   if (totals) {
@@ -529,6 +549,10 @@ export function buildClassicReceiptBytes(
   // Payment methods
   for (const line of payments?.lines ?? []) {
     safePrinterText(enc, padRow(paymentLabel(line.label), formatAmount(line.amount, currency, locale, opts.trimDecimals === true, fractionDigits), cols), warnings, false, arabicShaping, undefined, undefined, true).newline();
+    for (const extra of [line.tendered, line.change]) {
+      if (!extra) continue;
+      safePrinterText(enc, padRow(labelOf(extra.label), formatAmount(extra.amount, currency, locale, opts.trimDecimals === true, fractionDigits), cols), warnings, false, arabicShaping, undefined, undefined, true).newline();
+    }
   }
   if (totals?.pointsEarned || totals?.pointsBalance) {
     enc.rule({ style: 'single' });

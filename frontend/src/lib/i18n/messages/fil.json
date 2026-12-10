@@ -803,7 +803,21 @@
     "saleOnCredit": "Naitala ang benta #{number} bilang utang. {amount} ang utang.",
     "salePartiallyPaid": "Naitala ang benta #{number} na may bahagyang bayad. {amount} ang utang.",
     "salePaidWithPoints": "Naitala ang benta #{number}! Na-credit ang {points} loyalty points.",
-    "processSaleFailed": "Hindi maitala ang benta"
+    "processSaleFailed": "Hindi maitala ang benta",
+    "postSaleTitle": "Naitala ang benta #{number}",
+    "postSaleChange": "Sukli na ibibigay",
+    "postSalePrint": "I-print ang resibo",
+    "postSalePrintCopy": "Mag-print ng isa pang kopya",
+    "postSalePrintBilledTo": "I-print sa pangalan ni…",
+    "postSaleNoPrint": "Huwag i-print",
+    "postSaleDone": "Tapos na",
+    "postSaleAlreadyPrinted": "Awtomatikong na-print ang resibo.",
+    "postSaleBilledToName": "Pangalan",
+    "postSaleBilledToDocument": "ID / TIN",
+    "postSaleBilledToHint": "Sa resibong ito lang lalabas; hindi ise-save sa benta.",
+    "postSalePickCustomer": "Maghanap ng customer",
+    "postSalePickCustomerHint": "Pumili ng customer para punan ang pangalan at ID.",
+    "postSaleBack": "Bumalik"
   },
   "printTest": {
     "amt": "Halaga",
@@ -890,7 +904,12 @@
       "columns": "Mga Column",
       "wrapHint": "Kung may lumampas na linya, pumili ng mas mababang bilang ng column.",
       "success": "Gumagana nang maayos ang iyong printer!"
-    }
+    },
+    "cashier": "Kahero",
+    "customerDocument": "ID/TIN",
+    "itemCount": "Mga item",
+    "cashTendered": "Natanggap",
+    "change": "Sukli"
   },
   "products": {
     "addAddon": "Magdagdag ng Addon",

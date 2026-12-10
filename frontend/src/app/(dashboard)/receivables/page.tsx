@@ -16,6 +16,7 @@ import { usePosSettingsStore } from '@/store/pos-settings';
 import { useFormatCurrency } from '@/hooks/useFormatCurrency';
 import { useFormatDate } from '@/hooks/useFormatDate';
 import { getCurrencyMinorUnitFactor } from '@/lib/countries';
+import { ROLE_ACCESS, hasRole } from '@shared/role-permissions';
 
 type Tab = 'summary' | 'movements' | 'receivable' | 'payable';
 type AgeBucket = 'current' | 'week' | 'month' | 'overdue';
@@ -99,9 +100,14 @@ export default function CarteraPage() {
   const { formatDate } = useFormatDate();
   const factor = getCurrencyMinorUnitFactor(currentTenant?.currency || 'INR');
 
-  const [tab, setTab] = useState<Tab>('summary');
+  // A cashier collects what customers owe; the store's money (balances,
+  // expenses, supplier debts) stays with owners and managers.
+  const canManage = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
+  const [selectedTab, setTab] = useState<Tab>('summary');
+  const tab: Tab = canManage ? selectedTab : 'receivable';
   const [summary, setSummary] = useState<Summary | null>(null);
   const [receivables, setReceivables] = useState<ReceivableRow[]>([]);
+  const [receivablesSummary, setReceivablesSummary] = useState<{ total_balance: number; overdue_balance: number; customer_count: number } | null>(null);
   const [payables, setPayables] = useState<PayableRow[]>([]);
   const [movements, setMovements] = useState<MovementRow[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -151,22 +157,28 @@ export default function CarteraPage() {
   // Devuelve los datos en vez de asignarlos: quien llama decide si el
   // componente sigue montado, y el efecto no toca el estado de forma síncrona.
   const load = useCallback(async () => {
-    const [s, r, p, m, a] = await Promise.all([
+    const [r, a] = await Promise.all([api.get('/receivables'), api.get('/cartera/accounts')]);
+    const shared = {
+      receivables: (r.data.receivables || []) as ReceivableRow[],
+      receivablesSummary: r.data.summary ?? null,
+      accounts: (a.data.accounts || []) as Account[],
+    };
+    if (!canManage) {
+      return { ...shared, summary: null, payables: [] as PayableRow[], movements: [] as MovementRow[], movementsTruncated: false };
+    }
+    const [s, p, m] = await Promise.all([
       api.get('/cartera/summary'),
-      api.get('/receivables'),
       api.get('/cartera/payables'),
       api.get('/cartera/movements', { params: periodRange ?? {} }),
-      api.get('/cartera/accounts'),
     ]);
     return {
+      ...shared,
       summary: s.data as Summary,
-      receivables: (r.data.receivables || []) as ReceivableRow[],
       payables: (p.data.payables || []) as PayableRow[],
       movements: (m.data.movements || []) as MovementRow[],
       movementsTruncated: Boolean(m.data.truncated),
-      accounts: (a.data.accounts || []) as Account[],
     };
-  }, [periodRange]);
+  }, [periodRange, canManage]);
 
   useEffect(() => {
     if (!moduleOn) return;
@@ -176,6 +188,7 @@ export default function CarteraPage() {
         if (!active) return;
         setSummary(data.summary);
         setReceivables(data.receivables);
+        setReceivablesSummary(data.receivablesSummary);
         setPayables(data.payables);
         setMovements(data.movements);
         setMovementsTruncated(data.movementsTruncated);
@@ -293,7 +306,7 @@ export default function CarteraPage() {
           <h1 className="text-2xl font-bold text-foreground">{t('pageTitle')}</h1>
           <p className="text-sm text-muted-foreground">{t('pageSubtitle')}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {canManage && <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setTransferForm({ from: accounts[0]?.id ?? 0, to: accounts[1]?.id ?? 0, amount: '', concept: '' })}>
             <ArrowLeftRight size={15} className="me-1" /> {t('newTransfer')}
           </Button>
@@ -303,10 +316,10 @@ export default function CarteraPage() {
           <Button size="sm" onClick={() => setEntryForm({ kind: 'income', account_id: accounts[0]?.id ?? 0, amount: '', concept: '' })}>
             <Plus size={15} className="me-1" /> {t('newIncome')}
           </Button>
-        </div>
+        </div>}
       </div>
 
-      <div className="flex gap-5 border-b border-border mb-5 overflow-x-auto">
+      {canManage && <div className="flex gap-5 border-b border-border mb-5 overflow-x-auto">
         {([
           ['summary', t('tabSummary'), null],
           ['movements', t('tabMovements'), null],
@@ -321,7 +334,7 @@ export default function CarteraPage() {
             {count ? <span className="ms-1.5 text-xs bg-muted px-1.5 py-0.5 rounded-full tabular-nums">{count}</span> : null}
           </button>
         ))}
-      </div>
+      </div>}
 
       {summary && (
         <div className="grid gap-4 lg:grid-cols-4 mb-6">
@@ -601,21 +614,21 @@ export default function CarteraPage() {
         </div>
       )}
 
-      {tab === 'receivable' && summary && (
+      {tab === 'receivable' && receivablesSummary && (
         <div>
           <div className="bg-card border border-border rounded-xl p-5 mb-4 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs uppercase text-muted-foreground">{t('totalBalance')}</p>
-              <p className="text-2xl font-bold tabular-nums text-amber-600">{fmt(summary.receivables.total_cents / factor)}</p>
+              <p className="text-2xl font-bold tabular-nums text-amber-600">{fmt(receivablesSummary.total_balance)}</p>
             </div>
             <div className="flex gap-8 text-end">
               <div>
                 <p className="text-xs uppercase text-muted-foreground">{t('overdueBalance')}</p>
-                <p className="font-semibold tabular-nums text-red-600">{fmt(summary.receivables.overdue_cents / factor)}</p>
+                <p className="font-semibold tabular-nums text-red-600">{fmt(receivablesSummary.overdue_balance)}</p>
               </div>
               <div>
                 <p className="text-xs uppercase text-muted-foreground">{t('customerCount')}</p>
-                <p className="font-semibold tabular-nums">{summary.receivables.customer_count}</p>
+                <p className="font-semibold tabular-nums">{receivablesSummary.customer_count}</p>
               </div>
             </div>
           </div>
@@ -654,10 +667,12 @@ export default function CarteraPage() {
                     <p className="text-xs text-muted-foreground tabular-nums">de {fmt(row.total)}</p>
                   </div>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="sm" title={t('setTerms')}
-                      onClick={() => { setTermsTarget(row); setTermsForm({ due_date: row.due_date || '', notes: row.notes || '' }); }}>
-                      <Calendar size={14} />
-                    </Button>
+                    {canManage && (
+                      <Button variant="ghost" size="sm" title={t('setTerms')}
+                        onClick={() => { setTermsTarget(row); setTermsForm({ due_date: row.due_date || '', notes: row.notes || '' }); }}>
+                        <Calendar size={14} />
+                      </Button>
+                    )}
                     <Button size="sm" className="bg-green-600 hover:bg-green-700"
                       onClick={() => { setCollectTarget(row); openAmountModal(); }}>
                       {t('collect')}

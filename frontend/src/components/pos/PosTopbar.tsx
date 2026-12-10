@@ -26,8 +26,9 @@ export default function PosTopbar({ tables, onShowTablePicker, fullscreen, onTog
 
   return (
     <div className="flex items-center gap-3 border-b bg-card shrink-0 px-4 py-2.5">
+      {/* A counter store only needs a customer to leave something owing, and the checkout asks for one then. */}
       <div className="flex-1 min-w-0">
-        <CustomerSearch inputRef={customerInputRef} />
+        {isRestaurant && <CustomerSearch inputRef={customerInputRef} />}
       </div>
 
       {/* Select Table — between customer search and printer */}

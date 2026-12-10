@@ -333,6 +333,23 @@ router.post('/:id/test', requireRole(...ROLE_ACCESS.ownerManager), asyncHandler(
   }
 }));
 
+const printOnlyText = (value: unknown, max: number): string =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+
+/** Print-only counter receipt extras; never persisted. */
+function receiptExtrasFromBody(body: any): Record<string, unknown> {
+  const billedToName = printOnlyText(body?.billedTo?.name, 60);
+  const billedToDocument = printOnlyText(body?.billedTo?.document, 30);
+  const cashierName = printOnlyText(body?.cashierName, 40);
+  return {
+    ...(billedToName ? { customer_name: billedToName, customer_phone: '', show_customer_name: true } : {}),
+    ...(billedToName && billedToDocument ? { customer_document: billedToDocument } : {}),
+    ...(cashierName ? { cashier_name: cashierName } : {}),
+    ...(body?.showItemCount === true ? { show_item_count: true } : {}),
+    ...(body?.showCashChange === true ? { show_cash_change: true } : {}),
+  };
+}
+
 // POST /api/printers/print-bill — print bill via backend (desktop app)
 router.post('/print-bill', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyncHandler(async (req: Request, res: Response) => {
   try {
@@ -460,6 +477,7 @@ router.post('/print-bill', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyn
       show_customer_phone: settings.bill_show_customer_phone !== 'false',
       show_table_number: settings.bill_show_table_number !== 'false',
       footer_note: settings.bill_footer_message || '',
+      ...receiptExtrasFromBody(req.body),
     };
     const billTemplate = settings.bill_template;
     // Resolves primary and optional secondary receipt languages from tenant policy.

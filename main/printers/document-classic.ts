@@ -63,7 +63,7 @@ export function detectPrintLanguageDirection(lang: string): TextDirection {
 
 // PrintData / PrintContext normalization (caller-side, main-process layer).
 
-function parsePaymentDetails(raw: unknown): Array<{ method: string; amount: number }> {
+function parsePaymentDetails(raw: unknown, withCashChange = false): Array<{ method: string; amount: number; tendered?: number; change?: number }> {
   let value: unknown = raw;
   if (typeof value === 'string') {
     try {
@@ -75,10 +75,16 @@ function parsePaymentDetails(raw: unknown): Array<{ method: string; amount: numb
   if (!Array.isArray(value)) return [];
   return value
     .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
-    .map((entry) => ({
-      method: String(entry.method ?? ''),
-      amount: Number(entry.amount) || 0,
-    }));
+    .map((entry) => {
+      const tendered = Number(entry.tendered_amount);
+      const change = Number(entry.change_amount);
+      return {
+        method: String(entry.method ?? ''),
+        amount: Number(entry.amount) || 0,
+        ...(withCashChange && Number.isFinite(tendered) && tendered > 0 ? { tendered } : {}),
+        ...(withCashChange && Number.isFinite(change) && change > 0 ? { change } : {}),
+      };
+    });
 }
 
 /** Normalize raw bill/order/business rows into authoritative PrintData. */
@@ -121,7 +127,7 @@ export function buildBillPrintData(order: any, bill: any, business: any, isRepri
       deliveryCharge: Number(bill?.delivery_charge) || 0,
       packagingCharge: Number(bill?.packaging_charge) || 0,
       taxComponents: resolveTaxComponents({ ...bill, items }),
-      payments: parsePaymentDetails(bill?.payment_details),
+      payments: parsePaymentDetails(bill?.payment_details, business?.show_cash_change === true),
       pointsEarned: Number(business?.points_earned) || 0,
       pointsRedeemed: Number(business?.points_redeemed) || 0,
       pointsBalance: business?.points_balance === null || business?.points_balance === undefined
@@ -146,6 +152,9 @@ export function buildBillPrintData(order: any, bill: any, business: any, isRepri
       showTableNumber: business?.show_table_number !== false,
       showCustomerName: business?.show_customer_name !== false,
       showCustomerPhone: business?.show_customer_phone !== false,
+      ...(business?.customer_document ? { customerDocument: String(business.customer_document) } : {}),
+      ...(business?.cashier_name ? { cashierName: String(business.cashier_name) } : {}),
+      ...(business?.show_item_count === true ? { showItemCount: true } : {}),
     },
   };
 }
@@ -369,6 +378,12 @@ export function renderBillDocumentToClassicLines(
           segment.sourceLines.main.push(phone);
           segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
         }
+        if (block.document) {
+          const documentLine = labelOf(block.document.label) + ': ' + block.document.value.text;
+          segment.main.push('{CENTER}' + truncateShapedLine(documentLine, cols, options.arabicShaping, options.language, options.capabilities) + '{/CENTER}');
+          segment.sourceLines.main.push(documentLine);
+          segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
+        }
         if (segment.main.length > start) segment.groups.push({ groupId: 'customer', start, count: segment.main.length - start, sourceLines: segment.sourceLines.main.slice(start), sourceControlLines: segment.sourceControlLines.main.slice(start) });
         break;
       }
@@ -395,6 +410,12 @@ export function renderBillDocumentToClassicLines(
         if (block.table) {
           segment.main.push('{CENTER}' + truncateShapedLine(block.table.label.primary.replace('{name}', block.table.name.text), cols, options.arabicShaping, options.language, options.capabilities) + '{/CENTER}');
           segment.sourceLines.main.push(block.table.label.primary.replace('{name}', block.table.name.text));
+          segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
+        }
+        if (block.cashier) {
+          const cashierLine = labelOf(block.cashier.label) + ': ' + block.cashier.name.text;
+          segment.main.push('{CENTER}' + truncateShapedLine(cashierLine, cols, options.arabicShaping, options.language, options.capabilities) + '{/CENTER}');
+          segment.sourceLines.main.push(cashierLine);
           segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
         }
         segment.main.push(dash);
@@ -484,6 +505,12 @@ export function renderBillDocumentToClassicLines(
         segment.main.push(dash);
         segment.sourceLines.main.push(dash);
         segment.sourceControlLines.main.push(dash);
+        if (block.itemCount) {
+          const countLine = normalize(labelOf(block.itemCount.label) + ': ' + block.itemCount.count);
+          segment.main.push(countLine);
+          segment.sourceLines.main.push(labelOf(block.itemCount.label) + ': ' + block.itemCount.count);
+          segment.sourceControlLines.main.push(countLine);
+        }
         break;
       }
       case 'tax-breakdown': {
@@ -603,6 +630,12 @@ export function renderBillDocumentToClassicLines(
               { text: value.trimStart(), align: 'right' },
             ],
           });
+          for (const extra of [line.tendered, line.change]) {
+            if (!extra) continue;
+            const extraLabel = labelOf(extra.label);
+            const extraValue = formatCurrency(extra.amount, prefix, options.locale, trimDecimals, fractionDigits);
+            appendFinancial(segment, financialRows(extraLabel, extraValue, cols, options.language, options.capabilities), false, extraLabel, extraValue);
+          }
         }
         break;
       }

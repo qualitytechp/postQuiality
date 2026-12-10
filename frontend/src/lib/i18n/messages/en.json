@@ -803,7 +803,21 @@
     "saleOnCredit": "Sale #{number} on credit. {amount} is owed.",
     "salePartiallyPaid": "Sale #{number} recorded with a partial payment. {amount} is owed.",
     "salePaidWithPoints": "Sale #{number} recorded! {points} loyalty points credited.",
-    "processSaleFailed": "Could not record the sale"
+    "processSaleFailed": "Could not record the sale",
+    "postSaleTitle": "Sale #{number} recorded",
+    "postSaleChange": "Change due",
+    "postSalePrint": "Print receipt",
+    "postSalePrintCopy": "Print another copy",
+    "postSalePrintBilledTo": "Print billed to…",
+    "postSaleNoPrint": "Don't print",
+    "postSaleDone": "Done",
+    "postSaleAlreadyPrinted": "The receipt was printed automatically.",
+    "postSaleBilledToName": "Name",
+    "postSaleBilledToDocument": "ID / Tax ID",
+    "postSaleBilledToHint": "Printed on this receipt only; not saved with the sale.",
+    "postSalePickCustomer": "Find customer",
+    "postSalePickCustomerHint": "Pick a customer to fill in the name and ID.",
+    "postSaleBack": "Back"
   },
   "printTest": {
     "amt": "Amt",
@@ -890,7 +904,12 @@
       "columns": "Columns",
       "wrapHint": "If the next line wraps, choose a smaller column value.",
       "success": "If you can read this, your printer is working!"
-    }
+    },
+    "cashier": "Cashier",
+    "customerDocument": "ID/Tax ID",
+    "itemCount": "Items",
+    "cashTendered": "Received",
+    "change": "Change"
   },
   "products": {
     "addAddon": "Add Addon",

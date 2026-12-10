@@ -19,6 +19,7 @@ import {
   ensurePrintLanguagesLoaded,
   printLabelResolver,
   resolveBillPrintLanguages,
+  type BilledTo,
 } from './print-document';
 import { RECEIPT_BRANDING_NAME, RECEIPT_BRANDING_URL } from './branding';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
@@ -86,6 +87,10 @@ export interface WebPrintOptions {
   language?: Language;
   /** Resolved receipt languages supplied by the caller's print policy. */
   languages?: ResolvedPrintLanguages;
+  cashierName?: string;
+  billedTo?: BilledTo;
+  showItemCount?: boolean;
+  showCashChange?: boolean;
 }
 
 /** Resolve tax-id label printed on receipt (special case for Iranian Economic Code). */
@@ -224,6 +229,10 @@ export function generateBillHtml(
     showTableNumber = true,
     isReprint = false,
     trimDecimals = false,
+    cashierName,
+    billedTo,
+    showItemCount,
+    showCashChange,
   } = opts;
 
   const languages = resolvePrintLanguages(opts);
@@ -246,6 +255,10 @@ export function generateBillHtml(
     isReprint,
     trimDecimals,
     languages,
+    cashierName,
+    billedTo,
+    showItemCount,
+    showCashChange,
   });
   const base = document.direction.base;
   const dir = base;
@@ -336,6 +349,8 @@ export function generateBillHtml(
         ${meta?.table ? `<tr><td><strong>${escapeHtml(L.table)}</strong> ${escapeHtml(meta.table.name.text)}</td><td></td></tr>` : ''}
         ${customer?.name ? `<tr><td><strong>${escapeHtml(L.customer)}</strong> ${escapeHtml(customer.name.text)}</td><td></td></tr>` : ''}
         ${customer?.phone ? `<tr><td><strong>${escapeHtml(L.customerNo)}</strong> ${directionalValue(customer.phone, base)}</td><td></td></tr>` : ''}
+        ${customer?.document ? `<tr><td><strong>${escapeHtml(customer.document.label.primary)}</strong> ${directionalValue(customer.document.value, base)}</td><td></td></tr>` : ''}
+        ${meta?.cashier ? `<tr><td><strong>${escapeHtml(meta.cashier.label.primary)}</strong> ${escapeHtml(meta.cashier.name.text)}</td><td></td></tr>` : ''}
       </table>
     </div>
 
@@ -364,6 +379,7 @@ export function generateBillHtml(
         `).join('')}
       </tbody>
     </table>
+    ${itemsBlock?.itemCount ? `<p class="item-count">${escapeHtml(itemsBlock.itemCount.label.primary)}: ${escapeHtml(itemsBlock.itemCount.count)}</p>` : ''}
 
     <!-- Tax Breakdown -->
     ${breakdown && breakdown.lines.length > 0 ? `
@@ -404,6 +420,8 @@ export function generateBillHtml(
       <tbody>
         ${payments.lines.map((line) => `
           <tr><td>${escapeHtml(paymentLineLabel(line.label))}</td><td class="text-end num">${fmtAmount(line.amount)}</td></tr>
+          ${line.tendered ? `<tr><td>${escapeHtml(line.tendered.label.primary)}</td><td class="text-end num">${fmtAmount(line.tendered.amount)}</td></tr>` : ''}
+          ${line.change ? `<tr><td>${escapeHtml(line.change.label.primary)}</td><td class="text-end num">${fmtAmount(line.change.amount)}</td></tr>` : ''}
         `).join('')}
       </tbody>
     </table>
@@ -480,6 +498,7 @@ function getPaperStyles(size: PaperSize): string {
     .items-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
     .items-table th, .items-table td { padding: 8px; border-bottom: 1px solid #eee; text-align: start; }
     .items-table th { background: #f5f5f5; font-weight: bold; }
+    .item-count { margin: -10px 0 15px; font-size: 0.9em; }
     .tax-table, .payments-table { width: 50%; margin-inline-start: 50%; border-collapse: collapse; margin-bottom: 15px; }
     .tax-table th, .tax-table td, .payments-table th, .payments-table td { padding: 6px 8px; }
     .tax-table th, .payments-table th { background: #f9f9f9; text-align: start; }

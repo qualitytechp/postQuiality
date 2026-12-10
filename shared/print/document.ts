@@ -136,6 +136,9 @@ export interface OrderSnapshot {
 export interface PaymentSnapshot {
   readonly method: string;
   readonly amount: number;
+  /** Cash handed over and change returned, when the caller prints them. */
+  readonly tendered?: number;
+  readonly change?: number;
 }
 
 /** One display tax component (already reconciled by the caller). */
@@ -193,6 +196,12 @@ export interface BusinessSnapshot {
   readonly showTableNumber: boolean;
   readonly showCustomerName: boolean;
   readonly showCustomerPhone: boolean;
+  /** Print-only customer ID (CC/NIT) for "billed to" receipts. */
+  readonly customerDocument?: string;
+  /** Cashier who rang the sale, when the caller prints it. */
+  readonly cashierName?: string;
+  /** Print an item-count line under the item table. */
+  readonly showItemCount?: boolean;
 }
 
 /**
@@ -275,6 +284,7 @@ export interface DocumentMetaBlock {
   readonly timestamp: DirectionalText;
   /** Table reference with its (uninterpolated) label concept. */
   readonly table: { readonly label: SemanticLabel; readonly name: DirectionalText } | null;
+  readonly cashier?: { readonly label: SemanticLabel; readonly name: DirectionalText } | null;
 }
 
 /** Customer identity lines (name / phone), when present and shown. */
@@ -286,6 +296,7 @@ export interface CustomerBlock {
   /** Labels for layouts that render labeled customer lines (compact). */
   readonly nameLabel: SemanticLabel;
   readonly phoneLabel: SemanticLabel;
+  readonly document?: { readonly label: SemanticLabel; readonly value: DirectionalText } | null;
 }
 
 /** One add-on under an item row; price is its extended printed amount. */
@@ -327,6 +338,7 @@ export interface ItemTableBlock {
   /** Label rendered before an item's special instruction text. */
   readonly noteLabel: SemanticLabel;
   readonly rows: readonly ItemTableRow[];
+  readonly itemCount?: { readonly label: SemanticLabel; readonly count: number } | null;
 }
 
 /**
@@ -375,6 +387,8 @@ export interface PaymentsBlock {
     readonly method: string;
     readonly label: SemanticLabel;
     readonly amount: number;
+    readonly tendered?: { readonly label: SemanticLabel; readonly amount: number };
+    readonly change?: { readonly label: SemanticLabel; readonly amount: number };
   }[];
 }
 
@@ -549,6 +563,12 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
         name: directionalText(order.tableName, base),
       })
       : null,
+    cashier: business.cashierName
+      ? Object.freeze({
+        label: resolveSemanticLabel(labels, 'print.cashier'),
+        name: directionalText(business.cashierName, base),
+      })
+      : null,
   });
 
   const customer: CustomerBlock = Object.freeze({
@@ -558,6 +578,12 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
     phone: business.showCustomerPhone ? optionalDirectional(business.customerPhone, base) : null,
     nameLabel: resolveSemanticLabel(labels, 'pos.customer'),
     phoneLabel: resolveSemanticLabel(labels, 'print.numberShort'),
+    document: business.customerDocument
+      ? Object.freeze({
+        label: resolveSemanticLabel(labels, 'print.customerDocument'),
+        value: directionalText(business.customerDocument, base),
+      })
+      : null,
   });
 
   const items: ItemTableBlock = Object.freeze({
@@ -584,6 +610,9 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
       }))),
       specialInstructions: optionalDirectional(item.specialInstructions, base),
     }))),
+    itemCount: business.showItemCount
+      ? Object.freeze({ label: resolveSemanticLabel(labels, 'print.itemCount'), count: order.items.length })
+      : null,
   });
 
   const breakdown: TaxBreakdownBlock = Object.freeze({
@@ -666,6 +695,12 @@ export function buildBillDocument(printData: PrintData, printContext: PrintConte
         method: payment.method,
         label: paymentLabel(labels, payment.method),
         amount: payment.amount,
+        ...(payment.tendered !== undefined && payment.tendered > 0
+          ? { tendered: Object.freeze({ label: resolveSemanticLabel(labels, 'print.cashTendered'), amount: payment.tendered }) }
+          : {}),
+        ...(payment.change !== undefined && payment.change > 0
+          ? { change: Object.freeze({ label: resolveSemanticLabel(labels, 'print.change'), amount: payment.change }) }
+          : {}),
       }))),
   });
 

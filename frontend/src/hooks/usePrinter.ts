@@ -175,6 +175,12 @@ export const usePrinterStore = create<PrinterState>()(
           } = usePosSettingsStore.getState();
 
           const isReprint = opts?.isReprint ?? false;
+          const receiptExtras = {
+            cashierName: opts?.cashierName,
+            billedTo: opts?.billedTo,
+            showItemCount: opts?.showItemCount,
+            showCashChange: opts?.showCashChange,
+          };
           const isUnknownCoreTemplate = billTemplateSource === null && (billTemplate === 'compact' || billTemplate === 'classic');
           const billTemplateWarning = billTemplateSource === 'core' || isUnknownCoreTemplate
             ? null
@@ -200,6 +206,7 @@ export const usePrinterStore = create<PrinterState>()(
               useUnicode: printerUseUnicode,
               isReprint,
               trimDecimals: printerTrimDecimals,
+              ...receiptExtras,
             });
             return billTemplateWarning ? [...browserWarnings, billTemplateWarning] : browserWarnings;
           };
@@ -207,7 +214,7 @@ export const usePrinterStore = create<PrinterState>()(
           const hw = get().hardwarePrinter;
           if (hw && get().printMethod === 'escpos') {
             try {
-              const response = await api.post<{ warnings?: PrintWarning[] }>('/printers/print-bill', { billId: bill.id, useUnicode: printerUseUnicode, arabicShaping: printerArabicShaping, isReprint });
+              const response = await api.post<{ warnings?: PrintWarning[] }>('/printers/print-bill', { billId: bill.id, useUnicode: printerUseUnicode, arabicShaping: printerArabicShaping, isReprint, ...receiptExtras });
               return response.data.warnings || [];
             } catch (err: unknown) {
               const e = err as { response?: { data?: { error?: string; detail?: string } }; message?: string };

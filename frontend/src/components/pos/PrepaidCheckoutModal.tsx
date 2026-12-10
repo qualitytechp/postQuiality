@@ -725,7 +725,10 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
                   {t('partialPaymentBalance', { amount: currencyFmt(shortMinor / minorFactor) })}
                 </span>
                 {cart.customerId ? (
-                  <CreditStatus credit={credit} newDebt={shortMinor / minorFactor} />
+                  <div className="space-y-1">
+                    <CustomerSearch />
+                    <CreditStatus credit={credit} newDebt={shortMinor / minorFactor} />
+                  </div>
                 ) : (
                   <div className="space-y-1">
                     <p className="text-xs text-amber-700">{t('partialPaymentCustomerRequired')}</p>

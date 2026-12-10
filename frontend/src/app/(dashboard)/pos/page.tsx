@@ -26,6 +26,9 @@ import PaymentModal from '@/components/pos/PaymentModal';
 import PrepaidCheckoutModal, { type PrepaidPayment, type PrepaidDiscount } from '@/components/pos/PrepaidCheckoutModal';
 import { isCreditLimitError } from '@/components/pos/FiadoControls';
 import PosTopbar from '@/components/pos/PosTopbar';
+import PostSalePrintModal from '@/components/pos/PostSalePrintModal';
+import type { BilledTo } from '@/lib/printer/print-document';
+import type { ReceiptOptions } from '@/lib/printer/receipt-encoder';
 import { usePrinterStore } from '@/hooks/usePrinter';
 import { showPrintWarningsToast } from '@/lib/printer/warnings-toast';
 import { formatKotErrorToast, formatReceiptErrorToast } from '@/lib/printer/warnings';
@@ -112,6 +115,13 @@ export default function POSPage() {
   const [paymentBill, setPaymentBill] = useState<Bill | null>(null);
   const [showCustomerPrompt, setShowCustomerPrompt] = useState(false);
   const [showPrepaidCheckout, setShowPrepaidCheckout] = useState(false);
+  const [postSale, setPostSale] = useState<{
+    bill: Bill;
+    number: string | number;
+    change: string | null;
+    alreadyPrinted: boolean;
+    billedTo: BilledTo;
+  } | null>(null);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [supportError, setSupportError] = useState<{ code: string; message: string; payload: Record<string, unknown> } | null>(null);
   const [sentTicketId, setSentTicketId] = useState<string | null>(null);
@@ -389,13 +399,26 @@ export default function POSPage() {
     return data.bill as Bill;
   };
 
+  const counterReceiptOptions = (billedTo?: BilledTo): ReceiptOptions => ({
+    cashierName: user?.name,
+    showItemCount: true,
+    showCashChange: true,
+    ...(billedTo ? { billedTo } : {}),
+  });
+
+  /** Automatic receipt after payment; the "Autoimprimir comprobante" setting alone gates it. */
   const printBillForTenant = async (bill: Bill) => {
-    if (!currentTenant) return;
     if (!autoPrintBill) return;
+    return printReceiptNow(bill, isRestaurant ? undefined : counterReceiptOptions());
+  };
+
+  const printReceiptNow = async (bill: Bill, opts?: ReceiptOptions): Promise<boolean> => {
+    if (!currentTenant) return false;
 
     try {
-      const printWarnings = await printBill(bill, currentTenant);
+      const printWarnings = await printBill(bill, currentTenant, opts);
       showPrintWarningsToast(printWarnings);
+      return true;
     } catch (err) {
       // Non-fatal: print failure should not block the checkout flow.
       const msg = err instanceof Error ? err.message : 'print failed';
@@ -409,6 +432,7 @@ export default function POSPage() {
         payload: { event_code: code, message: supportMessage, category: 'printer', diagnostics: { bill_id: bill.id, stage: 'receipt_print' } },
       });
       toast.error(formatReceiptErrorToast(msg, t('receiptPrintFailed')));
+      return false;
     }
   };
 
@@ -555,6 +579,7 @@ export default function POSPage() {
     || !!paymentBill || showCustomerPrompt || showPrepaidCheckout;
 
   useBarcodeScanner((code) => {
+    setPostSale(null);
     const scan = resolveScannedProduct(code, products);
     if (scan) {
       if (scan.scaleBarcode) cart.addItem(scan.product, scan.quantity);
@@ -915,7 +940,22 @@ export default function POSPage() {
       // venta ya quedó registrada, así que un fallo aquí es solo de impresión,
       // no del checkout completo.
       try {
-        await printBillForTenant(await fetchLatestBill(paidBill.id));
+        if (isRestaurant) {
+          await printBillForTenant(await fetchLatestBill(paidBill.id));
+        } else {
+          const latestBill = await fetchLatestBill(paidBill.id);
+          const alreadyPrinted = (await printBillForTenant(latestBill)) === true;
+          const changeDue = (latestBill.payment_details ?? [])
+            .reduce((sum, line) => sum + (Number(line?.change_amount) || 0), 0);
+          const saleCustomer = latestBill.order?.customer;
+          setPostSale({
+            bill: latestBill,
+            number,
+            change: changeDue > 0 ? currencyFmt(changeDue) : null,
+            alreadyPrinted,
+            billedTo: { name: saleCustomer?.name ?? '', document: saleCustomer?.document ?? undefined },
+          });
+        }
       } catch {
         toast.error(t('receiptPrintFailed'));
       }
@@ -1299,6 +1339,17 @@ export default function POSPage() {
           currency={currency}
           onClose={() => setShowPrepaidCheckout(false)}
           onConfirm={handlePrepaidCheckout}
+        />
+      )}
+
+      {postSale && (
+        <PostSalePrintModal
+          saleNumber={postSale.number}
+          change={postSale.change}
+          alreadyPrinted={postSale.alreadyPrinted}
+          initialBilledTo={postSale.billedTo}
+          onPrint={(billedTo) => printReceiptNow(postSale.bill, counterReceiptOptions(billedTo))}
+          onClose={() => setPostSale(null)}
         />
       )}
 
