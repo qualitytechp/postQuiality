@@ -205,7 +205,13 @@
     "pointsHistory": "تاریخچه امتیازها",
     "totalBalance": "کل مانده",
     "totalPointsEarned": "امتیاز کسب‌شده",
-    "totalPointsRedeemed": "امتیاز استفاده‌شده"
+    "totalPointsRedeemed": "امتیاز استفاده‌شده",
+    "columnCredit": "نسیه",
+    "creditLimit": "سقف نسیه",
+    "creditLimitHint": "حداکثر بدهی مجاز این مشتری. خالی = بدون سقف.",
+    "creditNoLimit": "بدون سقف",
+    "creditLimitOf": "سقف {amount}",
+    "creditLimitInvalid": "سقف باید عددی برابر یا بزرگ‌تر از ۰ باشد"
   },
   "dashboard": {
     "aov": "میانگین ارزش سفارش",
@@ -389,7 +395,8 @@
     "whatsapp": "واتساپ",
     "reports": "گزارش‌ها",
     "purchases": "خریدها",
-    "receivables": "مطالبات"
+    "receivables": "مطالبات",
+    "sales": "فروش‌ها"
   },
   "orders": {
     "active": "فعال",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "PIN اشتباه است",
     "refundTooManyAttempts": "تلاش‌های PIN بیش از حد. ۱۵ دقیقه صبر کنید.",
     "refundWindowExpired": "مهلت بازپرداخت این فروش گذشته است. می‌توانید آن را در تنظیمات افزایش دهید.",
-    "refundFailed": "بازپرداخت ثبت نشد"
+    "refundFailed": "بازپرداخت ثبت نشد",
+    "salesAll": "همه",
+    "salesOnCredit": "نسیه",
+    "salesSearch": "جستجو با شمارهٔ فروش…",
+    "salesEmpty": "هنوز فروشی ثبت نشده"
   },
   "pos": {
     "addCustomer": "افزودن مشتری",
@@ -781,7 +792,18 @@
     "cashReceived": "دریافتی",
     "amountMissing": "کسری",
     "clearCart": "خالی کردن فروش",
-    "clearCartConfirm": "همه کالاهای این فروش حذف شوند؟"
+    "clearCartConfirm": "همه کالاهای این فروش حذف شوند؟",
+    "fiadoButton": "نسیه",
+    "fiadoHint": "بعداً پرداخت می‌کند",
+    "creditOwes": "بدهی {amount}",
+    "creditAvailable": "{amount} از {limit} در دسترس",
+    "creditNoLimit": "بدون سقف نسیه",
+    "creditOverLimit": "از سقف نسیهٔ مشتری بیشتر است",
+    "salePaid": "فروش شماره {number} ثبت شد!",
+    "saleOnCredit": "فروش شماره {number} به‌صورت نسیه ثبت شد. {amount} بدهکار است.",
+    "salePartiallyPaid": "فروش شماره {number} با پرداخت جزئی ثبت شد. {amount} بدهکار است.",
+    "salePaidWithPoints": "فروش شماره {number} ثبت شد! {points} امتیاز وفاداری افزوده شد.",
+    "processSaleFailed": "ثبت فروش انجام نشد"
   },
   "printTest": {
     "amt": "مبلغ",
@@ -2714,7 +2736,37 @@
     "counted": "شمرده‌شده",
     "billingDetail": "جزئیات صورتحساب",
     "noBillsYet": "هنوز فروشی در این شیفت نبوده",
-    "toggleItems": "مشاهده اقلام این فاکتور"
+    "toggleItems": "مشاهده اقلام این فاکتور",
+    "tabOverview": "خلاصه",
+    "overview": {
+      "presetYesterday": "دیروز",
+      "presetLast7": "۷ روز گذشته",
+      "presetLastMonth": "ماه گذشته",
+      "sales": "فروش",
+      "bills": "فاکتورها",
+      "avgTicket": "میانگین فاکتور",
+      "units": "تعداد فروخته‌شده",
+      "period": "دوره",
+      "vsPrevious": "نسبت به دوره قبل",
+      "noPrevious": "در دوره قبل فروشی نبود",
+      "trendByDay": "فروش روزانه",
+      "trendByHour": "فروش ساعتی",
+      "trendByMonth": "فروش ماهانه",
+      "topProducts": "پرفروش‌ترین محصولات",
+      "byCategory": "فروش بر اساس دسته",
+      "paymentMethods": "روش‌های پرداخت",
+      "peakHours": "پرفروش‌ترین ساعت‌ها",
+      "unitsShort": "{count} عدد",
+      "billsCount": "{count, plural, one {# فاکتور} other {# فاکتور}}",
+      "shareOfTotal": "{percent} از کل",
+      "noCategory": "بدون دسته",
+      "empty": "در این دوره فروشی نبود",
+      "emptyHint": "بازه تاریخ دیگری را امتحان کنید.",
+      "emptyShort": "بدون داده",
+      "showTable": "نمایش جدول",
+      "showChart": "نمایش نمودار",
+      "otherCategories": "سایر دسته‌ها"
+    }
   },
   "purchases": {
     "title": "خریدها",

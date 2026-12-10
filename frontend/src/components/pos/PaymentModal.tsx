@@ -22,6 +22,7 @@ import { sendBillViaFlo, shareBillViaWhatsApp } from '@/lib/whatsapp-share';
 import { useAuthStore } from '@/store/auth';
 import { CurrencyTouchNumberPad } from '@/components/pos/TouchNumberPad';
 import CustomerSearch from '@/components/pos/CustomerSearch';
+import { CreditStatus, FiadoButton, creditExceeds, isCreditLimitError, useCustomerCredit } from '@/components/pos/FiadoControls';
 import {
   defaultDiscountTypeForMode,
   isDiscountTypeAllowed,
@@ -252,6 +253,19 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
     typed.delete(idx);
   };
 
+  const credit = useCustomerCredit(effectiveCustomerId, bill.id);
+  const shortMinor = Math.max(0, remainingMinor - totalPaymentMinor);
+  // Collecting an existing debt never trips the limit; only handing a sale over owing does.
+  const saleStillOpen = bill.order?.status !== 'completed';
+  const overCreditLimit = saleStillOpen && shortMinor > 0 && creditExceeds(credit, shortMinor / minorFactor);
+  const isFiado = remainingMinor > 0 && totalPaymentMinor === 0;
+  const chooseFiado = () => {
+    typedAmountsRef.current.clear();
+    setPaymentsTouched(true);
+    setPayments((current) => current.map((payment) => ({ ...payment, amount: '' })));
+    setWalletAmount('');
+  };
+
   // Sin campo elegido, el teclado apunta al efectivo: es lo que se cobra casi siempre.
   const cashIndex = payments.findIndex((payment) => payment.method === 'cash' && payment.payment_method_id === undefined);
   const activeTarget: AmountTarget = amountTarget ?? (cashIndex >= 0 ? { kind: 'payment', index: cashIndex } : null);
@@ -407,6 +421,10 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
       toast.error(t('partialPaymentCustomerRequired'));
       return;
     }
+    if (overCreditLimit) {
+      toast.error(t('creditOverLimit'));
+      return;
+    }
     if (isCredit) {
       setProcessing(true);
       try {
@@ -415,8 +433,8 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
         if (creditBill && onBillUpdate) onBillUpdate(creditBill);
         toast.success(t('creditSaleRecorded', { amount: currencyFmt(Number(creditBill?.balance) || remaining) }));
         setJustPaid(true);
-      } catch {
-        toast.error(t('creditSaleFailed'));
+      } catch (error) {
+        toast.error(isCreditLimitError(error) ? t('creditOverLimit') : t('creditSaleFailed'));
       } finally {
         setProcessing(false);
       }
@@ -480,8 +498,8 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
         toast.success(t('paymentRecorded'));
       }
       setJustPaid(true);
-    } catch {
-      toast.error(t('paymentFailed'));
+    } catch (error) {
+      toast.error(isCreditLimitError(error) ? t('creditOverLimit') : t('paymentFailed'));
     } finally {
       setProcessing(false);
     }
@@ -729,6 +747,7 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
                 </div>
               </div>;
             })}
+            {!justPaid && <FiadoButton active={isFiado} onClick={chooseFiado} />}
           </div>
 
           {/* Loyalty Wallet Section */}
@@ -813,7 +832,9 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
               <span className="text-sm font-semibold text-amber-800">
                 {t('partialPaymentBalance', { amount: currencyFmt((remainingMinor - totalPaymentMinor) / minorFactor) })}
               </span>
-              {!effectiveCustomerId && (
+              {effectiveCustomerId ? (
+                <CreditStatus credit={credit} newDebt={saleStillOpen ? shortMinor / minorFactor : 0} />
+              ) : (
                 <div className="space-y-1">
                   <p className="text-xs text-amber-700">{t('partialPaymentCustomerRequired')}</p>
                   <CustomerSearch />
@@ -887,7 +908,7 @@ export default function PaymentModal({ bill, currency, onClose, onPaid, onBillUp
           ) : (
             <Button
               onClick={handlePay}
-              disabled={processing || (totalPaymentMinor < remainingMinor && !effectiveCustomerId)}
+              disabled={processing || (totalPaymentMinor < remainingMinor && !effectiveCustomerId) || overCreditLimit}
               className="w-full h-12 text-base font-semibold rounded-xl"
               size="lg"
             >

@@ -205,7 +205,13 @@
     "pointsHistory": "Puan Hareketleri",
     "totalBalance": "Toplam Bakiye",
     "totalPointsEarned": "Toplam Kazanılan Puan",
-    "totalPointsRedeemed": "Toplam Harcanan Puan"
+    "totalPointsRedeemed": "Toplam Harcanan Puan",
+    "columnCredit": "Veresiye",
+    "creditLimit": "Veresiye limiti",
+    "creditLimitHint": "Bu müşterinin borçlanabileceği en yüksek tutar. Boş = limitsiz.",
+    "creditNoLimit": "Limitsiz",
+    "creditLimitOf": "Üst sınır {amount}",
+    "creditLimitInvalid": "Limit 0 veya daha büyük bir sayı olmalıdır"
   },
   "dashboard": {
     "aov": "Ortalama Sipariş Tutarı",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Raporlar",
     "purchases": "Alımlar",
-    "receivables": "Alacaklar"
+    "receivables": "Alacaklar",
+    "sales": "Satışlar"
   },
   "orders": {
     "active": "Aktif",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "Yanlış PIN",
     "refundTooManyAttempts": "Çok fazla PIN denemesi. 15 dakika bekleyin.",
     "refundWindowExpired": "Bu satışın iade süresi doldu. Ayarlar’dan uzatabilirsiniz.",
-    "refundFailed": "İade kaydedilemedi"
+    "refundFailed": "İade kaydedilemedi",
+    "salesAll": "Tümü",
+    "salesOnCredit": "Veresiye",
+    "salesSearch": "Satış numarasına göre ara…",
+    "salesEmpty": "Henüz satış yok"
   },
   "pos": {
     "addCustomer": "Müşteri Ekle",
@@ -781,7 +792,18 @@
     "cashReceived": "Alınan",
     "amountMissing": "Eksik",
     "clearCart": "Satışı temizle",
-    "clearCartConfirm": "Bu satıştaki tüm ürünler kaldırılsın mı?"
+    "clearCartConfirm": "Bu satıştaki tüm ürünler kaldırılsın mı?",
+    "fiadoButton": "Veresiye",
+    "fiadoHint": "Sonra öder",
+    "creditOwes": "Borç {amount}",
+    "creditAvailable": "{limit} limitten {amount} kullanılabilir",
+    "creditNoLimit": "Veresiye limiti yok",
+    "creditOverLimit": "Müşterinin veresiye limitini aşıyor",
+    "salePaid": "#{number} numaralı satış kaydedildi!",
+    "saleOnCredit": "#{number} numaralı satış veresiye kaydedildi. {amount} bakiye kaldı.",
+    "salePartiallyPaid": "#{number} numaralı satış kısmi ödemeyle kaydedildi. {amount} bakiye kaldı.",
+    "salePaidWithPoints": "#{number} numaralı satış kaydedildi! {points} sadakat puanı kazanıldı.",
+    "processSaleFailed": "Satış kaydedilemedi"
   },
   "printTest": {
     "amt": "Tutar",
@@ -2714,7 +2736,37 @@
     "counted": "Sayılan",
     "billingDetail": "Fatura ayrıntısı",
     "noBillsYet": "Bu vardiyada henüz satış yok",
-    "toggleItems": "Bu faturanın ürünlerini gör"
+    "toggleItems": "Bu faturanın ürünlerini gör",
+    "tabOverview": "Özet",
+    "overview": {
+      "presetYesterday": "Dün",
+      "presetLast7": "Son 7 gün",
+      "presetLastMonth": "Geçen ay",
+      "sales": "Satışlar",
+      "bills": "Faturalar",
+      "avgTicket": "Ortalama fiş",
+      "units": "Satılan adet",
+      "period": "Dönem",
+      "vsPrevious": "önceki döneme göre",
+      "noPrevious": "Önceki dönemde satış yok",
+      "trendByDay": "Günlük satışlar",
+      "trendByHour": "Saatlik satışlar",
+      "trendByMonth": "Aylık satışlar",
+      "topProducts": "En çok satan ürünler",
+      "byCategory": "Kategoriye göre satışlar",
+      "paymentMethods": "Ödeme yöntemleri",
+      "peakHours": "En yoğun saatler",
+      "unitsShort": "{count} adet",
+      "billsCount": "{count, plural, one {# fatura} other {# fatura}}",
+      "shareOfTotal": "toplamın {percent}",
+      "noCategory": "Kategorisiz",
+      "empty": "Bu dönemde satış yok",
+      "emptyHint": "Başka bir tarih aralığı deneyin.",
+      "emptyShort": "Veri yok",
+      "showTable": "Tabloyu göster",
+      "showChart": "Grafiği göster",
+      "otherCategories": "Diğer kategoriler"
+    }
   },
   "purchases": {
     "title": "Alımlar",

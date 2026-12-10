@@ -94,9 +94,53 @@ export function listReceivables(db: Database.Database, timezone: string): {
 
 export class ReceivableError extends Error {
   statusCode: number;
-  constructor(message: string, statusCode = 400) {
+  code?: string;
+  constructor(message: string, statusCode = 400, code?: string) {
     super(message);
     this.statusCode = statusCode;
+    this.code = code;
+  }
+}
+
+/** What the customer owes across every unpaid or partly paid bill. */
+export function customerOutstanding(db: Database.Database, customerId: string, excludeBillId?: number | string): number {
+  const row = db.prepare(`
+    SELECT COALESCE(SUM(balance), 0) AS owed
+    FROM bills
+    WHERE customer_id = ? AND payment_status IN ('unpaid', 'partial') AND id != ?
+  `).get(customerId, excludeBillId ?? -1) as { owed: number };
+  return Number(row.owed) || 0;
+}
+
+export function customerCreditStatus(db: Database.Database, customerId: string, excludeBillId?: number | string): {
+  credit_limit: number | null;
+  outstanding: number;
+  available: number | null;
+} {
+  const customer = db.prepare('SELECT credit_limit FROM customers WHERE id = ?').get(customerId) as { credit_limit: number | null } | undefined;
+  const limit = customer?.credit_limit ?? null;
+  const outstanding = customerOutstanding(db, customerId, excludeBillId);
+  return { credit_limit: limit, outstanding, available: limit === null ? null : Math.max(0, limit - outstanding) };
+}
+
+/**
+ * Leaving `newBillBalance` owing on this bill must keep the customer within
+ * their credit limit. No limit set means credit is not capped.
+ */
+export function assertWithinCreditLimit(
+  db: Database.Database,
+  customerId: string,
+  billId: number | string,
+  newBillBalance: number,
+): void {
+  if (newBillBalance <= 0) return;
+  const customer = db.prepare('SELECT credit_limit FROM customers WHERE id = ?').get(customerId) as { credit_limit: number | null } | undefined;
+  const limit = customer?.credit_limit;
+  if (limit === null || limit === undefined) return;
+  const others = customerOutstanding(db, customerId, billId);
+  if (others + newBillBalance > limit + 1e-9) {
+    const available = Math.max(0, limit - others);
+    throw new ReceivableError(`Credit limit exceeded. Available: ${available}`, 400, 'CREDIT_LIMIT_EXCEEDED');
   }
 }
 

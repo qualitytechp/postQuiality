@@ -205,7 +205,13 @@
     "pointsHistory": "Histórico de Pontos",
     "totalBalance": "Saldo Total",
     "totalPointsEarned": "Pontos Ganhos",
-    "totalPointsRedeemed": "Pontos Resgatados"
+    "totalPointsRedeemed": "Pontos Resgatados",
+    "columnCredit": "Fiado",
+    "creditLimit": "Limite de fiado",
+    "creditLimitHint": "O máximo que este cliente pode dever. Vazio = sem limite.",
+    "creditNoLimit": "Sem limite",
+    "creditLimitOf": "Limite {amount}",
+    "creditLimitInvalid": "O limite deve ser um número maior ou igual a 0"
   },
   "dashboard": {
     "aov": "Valor Médio do Pedido",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Relatórios",
     "purchases": "Compras",
-    "receivables": "Contas a receber"
+    "receivables": "Contas a receber",
+    "sales": "Vendas"
   },
   "orders": {
     "active": "Ativos",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "PIN incorreto",
     "refundTooManyAttempts": "Tentativas de PIN demais. Aguarde 15 minutos.",
     "refundWindowExpired": "O prazo para devolver esta venda acabou. Você pode ampliá-lo nas Configurações.",
-    "refundFailed": "Não foi possível registrar a devolução"
+    "refundFailed": "Não foi possível registrar a devolução",
+    "salesAll": "Todas",
+    "salesOnCredit": "Fiadas",
+    "salesSearch": "Buscar por número da venda…",
+    "salesEmpty": "Nenhuma venda"
   },
   "pos": {
     "addCustomer": "Adicionar Cliente",
@@ -781,7 +792,18 @@
     "cashReceived": "Recebido",
     "amountMissing": "Falta",
     "clearCart": "Esvaziar venda",
-    "clearCartConfirm": "Remover todos os produtos desta venda?"
+    "clearCartConfirm": "Remover todos os produtos desta venda?",
+    "fiadoButton": "Fiado",
+    "fiadoHint": "Paga depois",
+    "creditOwes": "Deve {amount}",
+    "creditAvailable": "{amount} disponível de {limit}",
+    "creditNoLimit": "Sem limite de fiado",
+    "creditOverLimit": "Ultrapassa o limite de fiado do cliente",
+    "salePaid": "Venda #{number} registrada!",
+    "saleOnCredit": "Venda #{number} fiada. Falta pagar {amount}.",
+    "salePartiallyPaid": "Venda #{number} registrada com um pagamento parcial. Falta pagar {amount}.",
+    "salePaidWithPoints": "Venda #{number} registrada! {points} pontos de fidelidade creditados.",
+    "processSaleFailed": "Não foi possível registrar a venda"
   },
   "printTest": {
     "amt": "Total",
@@ -2714,7 +2736,37 @@
     "counted": "Contado",
     "billingDetail": "Detalhe da faturação",
     "noBillsYet": "Ainda não há vendas neste turno",
-    "toggleItems": "Ver itens desta fatura"
+    "toggleItems": "Ver itens desta fatura",
+    "tabOverview": "Resumo",
+    "overview": {
+      "presetYesterday": "Ontem",
+      "presetLast7": "Últimos 7 dias",
+      "presetLastMonth": "Mês passado",
+      "sales": "Vendas",
+      "bills": "Faturas",
+      "avgTicket": "Ticket médio",
+      "units": "Unidades vendidas",
+      "period": "Período",
+      "vsPrevious": "vs. período anterior",
+      "noPrevious": "Sem vendas no período anterior",
+      "trendByDay": "Vendas por dia",
+      "trendByHour": "Vendas por hora",
+      "trendByMonth": "Vendas por mês",
+      "topProducts": "Produtos mais vendidos",
+      "byCategory": "Vendas por categoria",
+      "paymentMethods": "Formas de pagamento",
+      "peakHours": "Horários de maior venda",
+      "unitsShort": "{count} un.",
+      "billsCount": "{count, plural, one {# fatura} other {# faturas}}",
+      "shareOfTotal": "{percent} do total",
+      "noCategory": "Sem categoria",
+      "empty": "Não houve vendas neste período",
+      "emptyHint": "Tente outro intervalo de datas.",
+      "emptyShort": "Sem dados",
+      "showTable": "Ver tabela",
+      "showChart": "Ver gráfico",
+      "otherCategories": "Outras categorias"
+    }
   },
   "purchases": {
     "title": "Compras",

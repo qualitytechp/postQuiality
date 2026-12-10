@@ -363,6 +363,7 @@ div:hover > .flo-toast-drain,
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: #3248FF;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -371,6 +372,12 @@ div:hover > .flo-toast-drain,
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Native dropdown lists ignore the select's own colors, so pin them to the theme. */
+  option,
+  optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
   }
 }
 

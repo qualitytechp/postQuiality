@@ -24,6 +24,7 @@ import TablePickerModal from '@/components/pos/TablePickerModal';
 import TableCheckoutModal from '@/components/pos/TableCheckoutModal';
 import PaymentModal from '@/components/pos/PaymentModal';
 import PrepaidCheckoutModal, { type PrepaidPayment, type PrepaidDiscount } from '@/components/pos/PrepaidCheckoutModal';
+import { isCreditLimitError } from '@/components/pos/FiadoControls';
 import PosTopbar from '@/components/pos/PosTopbar';
 import { usePrinterStore } from '@/hooks/usePrinter';
 import { showPrintWarningsToast } from '@/lib/printer/warnings-toast';
@@ -879,13 +880,14 @@ export default function POSPage() {
       // lets the cashier settle for less than the total once a customer is
       // attached, so the balance is already tracked in Cartera/Por Cobrar.
       const balanceOwed = currencyFmt(Number(paidBill.balance) || 0);
+      const number = orderData.order.order_number;
       const successMsg = paidBill.payment_status === 'unpaid'
-        ? t('orderOnCredit', { number: orderData.order.order_number, amount: balanceOwed })
+        ? t(isRestaurant ? 'orderOnCredit' : 'saleOnCredit', { number, amount: balanceOwed })
         : paidBill.payment_status === 'partial'
-          ? t('orderPartiallyPaid', { number: orderData.order.order_number, amount: balanceOwed })
+          ? t(isRestaurant ? 'orderPartiallyPaid' : 'salePartiallyPaid', { number, amount: balanceOwed })
           : pointsEarned > 0
-            ? t('orderPaidWithPoints', { number: orderData.order.order_number, points: pointsEarned })
-            : t('orderPaid', { number: orderData.order.order_number });
+            ? t(isRestaurant ? 'orderPaidWithPoints' : 'salePaidWithPoints', { number, points: pointsEarned })
+            : t(isRestaurant ? 'orderPaid' : 'salePaid', { number });
       toast.success(successMsg);
       if (cart.tableId) {
         try {
@@ -917,8 +919,8 @@ export default function POSPage() {
       } catch {
         toast.error(t('receiptPrintFailed'));
       }
-    } catch {
-      toast.error(t('processOrderFailed'));
+    } catch (error) {
+      toast.error(isCreditLimitError(error) ? t('creditOverLimit') : t(isRestaurant ? 'processOrderFailed' : 'processSaleFailed'));
     } finally {
       setSubmitting(false);
     }

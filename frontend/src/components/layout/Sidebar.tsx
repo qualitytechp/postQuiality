@@ -203,9 +203,11 @@ export default function AppSidebar() {
               {navItems.map((item) => {
                 const [hrefPath, hrefQuery] = item.href.split('?');
                 const isActive = !hrefQuery && (pathname === hrefPath || pathname?.startsWith(hrefPath + '/'));
+                // A counter store rings up sales, not orders.
+                const labelKey: NavKey = item.href === '/orders' && businessType !== 'restaurant' ? 'sales' : item.labelKey;
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={t(item.labelKey)}>
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={t(labelKey)}>
                       <Link href={item.href} onClick={closeMobile}>
                         <span className="relative flex size-4 shrink-0 items-center justify-center">
                           <item.icon className="size-4 shrink-0" />
@@ -213,7 +215,7 @@ export default function AppSidebar() {
                             <span aria-label="Email verification required" className="absolute -end-1 -top-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-sidebar" />
                           )}
                         </span>
-                        <span>{t(item.labelKey)}</span>
+                        <span>{t(labelKey)}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

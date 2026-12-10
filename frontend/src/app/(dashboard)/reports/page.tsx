@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Download, LineChart, Loader2, Table2, Wallet } from 'lucide-react';
+import { BarChart3, Download, LayoutDashboard, LineChart, Loader2, SlidersHorizontal, Table2, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui/button';
@@ -10,11 +10,12 @@ import { ReportResultTable } from '@/components/reports/ReportResultTable';
 import { ReportChart } from '@/components/reports/ReportChart';
 import { SavedReportsMenu } from '@/components/reports/SavedReportsMenu';
 import { CashRegisterReport } from '@/components/reports/CashRegisterReport';
+import { SalesOverview } from '@/components/reports/SalesOverview';
 
 export default function ReportsPage() {
   const t = useTranslations('reports');
   const model = useReportBuilder();
-  const [tab, setTab] = useState<'builder' | 'register'>('builder');
+  const [tab, setTab] = useState<'overview' | 'register' | 'builder'>('overview');
   const { view, setView, loading, error, valid, result, exportCsv, setPeriod, definition } = model;
 
   const views: { id: typeof view; label: string; icon: typeof Table2 }[] = [
@@ -43,8 +44,9 @@ export default function ReportsPage() {
 
       <div className="mb-4 flex gap-1.5">
         {([
-          { id: 'builder' as const, label: t('tabBuilder'), icon: BarChart3 },
+          { id: 'overview' as const, label: t('tabOverview'), icon: LayoutDashboard },
           { id: 'register' as const, label: t('tabRegister'), icon: Wallet },
+          { id: 'builder' as const, label: t('tabBuilder'), icon: SlidersHorizontal },
         ]).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -61,7 +63,7 @@ export default function ReportsPage() {
         ))}
       </div>
 
-      {tab === 'register' ? <CashRegisterReport /> : (
+      {tab === 'overview' ? <SalesOverview /> : tab === 'register' ? <CashRegisterReport /> : (
       <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
         <aside className="rounded-xl border border-border bg-card p-4 lg:sticky lg:top-6 lg:self-start">
           <ReportBuilderPanel model={model} />

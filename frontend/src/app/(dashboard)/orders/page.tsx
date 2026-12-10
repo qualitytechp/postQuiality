@@ -103,6 +103,15 @@ const tabLabelKey: Record<FilterType, OrdersKey> = {
   held: 'held',
 };
 
+// A counter store charges at the till: nothing stays open or on hold, so its
+// list is a sales history where only what is still owed needs a tab.
+const RESTAURANT_TABS: FilterType[] = ['all', 'active', 'unpaid', 'held'];
+const COUNTER_TABS: FilterType[] = ['all', 'unpaid'];
+const counterTabLabelKey: Partial<Record<FilterType, OrdersKey>> = {
+  all: 'salesAll',
+  unpaid: 'salesOnCredit',
+};
+
 // Consolidated state types
 interface Filters {
   search: string;
@@ -251,6 +260,9 @@ export default function OrdersPage() {
   const fmt = useFormatCurrency();
   const isOwnerOrManager = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
   const features = useBusinessFeatures();
+  const isCounter = !features.isRestaurant;
+  const visibleTabs = isCounter ? COUNTER_TABS : RESTAURANT_TABS;
+  const activeTab: FilterType = visibleTabs.includes(tabFilter) ? tabFilter : 'all';
 
   if (discountModal && !isDiscountTypeAllowed(discountMode, discountModal.type)) {
     setDiscountModal({
@@ -339,7 +351,7 @@ export default function OrdersPage() {
 
       fetchOrders();
 
-      if (isTablesRequired) {
+      if (isTablesRequired && features.isRestaurant) {
         heldOrdersStore.fetchHeldOrders();
         api.get('/tables')
           .then((res) => setTables(res.data.tables || []))
@@ -505,9 +517,9 @@ export default function OrdersPage() {
 
   const filteredOrders = orders.filter((order) => {
     // Tab filter
-    if (tabFilter === 'active' && !isOrderActive(order)) return false;
+    if (activeTab === 'active' && !isOrderActive(order)) return false;
     // Filter unpaid orders using resolved payment status since bills are generated at checkout.
-    if (tabFilter === 'unpaid' && !['unpaid', 'partial'].includes(paymentStatusOf(order) || '')) return false;
+    if (activeTab === 'unpaid' && !['unpaid', 'partial'].includes(paymentStatusOf(order) || '')) return false;
 
     // Search by order number
     if (filters.search && !order.order_number.toLowerCase().includes(filters.search.toLowerCase())) {
@@ -916,19 +928,19 @@ export default function OrdersPage() {
     <div className="flex flex-col h-[calc(100vh-4rem)]">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold text-foreground">{tNav('orders')}</h1>
+        <h1 className="text-2xl font-bold text-foreground">{isCounter ? tNav('sales') : tNav('orders')}</h1>
         <div className="flex gap-2">
-          {(['all', 'active', 'unpaid', 'held'] as FilterType[]).map((f) => (
+          {visibleTabs.map((f) => (
             <button
               key={f}
               onClick={() => setTabFilter(f)}
               className={`px-4 py-1.5 rounded-lg text-sm font-medium ${
-                tabFilter === f
+                activeTab === f
                   ? 'bg-brand text-white'
                   : 'bg-card text-muted-foreground border border-border hover:border-gray-400'
               }`}
             >
-              {tOrders(tabLabelKey[f])}
+              {tOrders((isCounter && counterTabLabelKey[f]) || tabLabelKey[f])}
             </button>
           ))}
         </div>
@@ -941,7 +953,7 @@ export default function OrdersPage() {
           <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder={tOrders('search')}
+            placeholder={isCounter ? tOrders('salesSearch') : tOrders('search')}
             value={filters.search}
             onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
             className="w-full ps-9 pe-3 py-2 border border-border bg-card rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
@@ -989,7 +1001,7 @@ export default function OrdersPage() {
       </div>
 
       {/* Orders List */}
-      {tabFilter === 'held' ? (
+      {activeTab === 'held' ? (
         loading ? (
           <div className="flex items-center justify-center flex-1">
             <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin" />
@@ -1063,7 +1075,7 @@ export default function OrdersPage() {
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="flex items-center justify-center flex-1 text-gray-400">
-          <p>{tOrders('empty')}</p>
+          <p>{isCounter ? tOrders('salesEmpty') : tOrders('empty')}</p>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4 content-start items-start auto-rows-max">

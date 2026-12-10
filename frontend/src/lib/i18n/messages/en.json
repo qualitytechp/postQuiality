@@ -205,7 +205,13 @@
     "pointsHistory": "Points History",
     "totalBalance": "Total Balance",
     "totalPointsEarned": "Points Earned",
-    "totalPointsRedeemed": "Points Redeemed"
+    "totalPointsRedeemed": "Points Redeemed",
+    "columnCredit": "Credit",
+    "creditLimit": "Credit limit",
+    "creditLimitHint": "The most this customer may owe. Empty = no limit.",
+    "creditNoLimit": "No limit",
+    "creditLimitOf": "Limit {amount}",
+    "creditLimitInvalid": "The limit must be a number of 0 or more"
   },
   "dashboard": {
     "aov": "Avg Order Value",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Reports",
     "purchases": "Purchases",
-    "receivables": "Receivables"
+    "receivables": "Receivables",
+    "sales": "Sales"
   },
   "orders": {
     "active": "Active",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "Wrong PIN",
     "refundTooManyAttempts": "Too many PIN attempts. Wait 15 minutes.",
     "refundWindowExpired": "The refund window for this sale has passed. You can extend it in Settings.",
-    "refundFailed": "The refund could not be recorded"
+    "refundFailed": "The refund could not be recorded",
+    "salesAll": "All",
+    "salesOnCredit": "On credit",
+    "salesSearch": "Search by sale number…",
+    "salesEmpty": "No sales yet"
   },
   "pos": {
     "addCustomer": "Add Customer",
@@ -781,7 +792,18 @@
     "cashReceived": "Received",
     "amountMissing": "Missing",
     "clearCart": "Clear sale",
-    "clearCartConfirm": "Remove every product from this sale?"
+    "clearCartConfirm": "Remove every product from this sale?",
+    "fiadoButton": "On credit",
+    "fiadoHint": "Pays later",
+    "creditOwes": "Owes {amount}",
+    "creditAvailable": "{amount} available of {limit}",
+    "creditNoLimit": "No credit limit",
+    "creditOverLimit": "Exceeds the customer’s credit limit",
+    "salePaid": "Sale #{number} recorded!",
+    "saleOnCredit": "Sale #{number} on credit. {amount} is owed.",
+    "salePartiallyPaid": "Sale #{number} recorded with a partial payment. {amount} is owed.",
+    "salePaidWithPoints": "Sale #{number} recorded! {points} loyalty points credited.",
+    "processSaleFailed": "Could not record the sale"
   },
   "printTest": {
     "amt": "Amt",
@@ -2691,7 +2713,7 @@
       "lte": "at most",
       "in": "is one of"
     },
-    "tabBuilder": "Builder",
+    "tabBuilder": "Custom",
     "tabRegister": "Register",
     "registerNow": "Register in progress",
     "noRegisterOpen": "No register is open",
@@ -2714,7 +2736,37 @@
     "counted": "Counted",
     "billingDetail": "Billing detail",
     "noBillsYet": "No sales yet this shift",
-    "toggleItems": "View this bill's items"
+    "toggleItems": "View this bill's items",
+    "tabOverview": "Overview",
+    "overview": {
+      "presetYesterday": "Yesterday",
+      "presetLast7": "Last 7 days",
+      "presetLastMonth": "Last month",
+      "sales": "Sales",
+      "bills": "Bills",
+      "avgTicket": "Average ticket",
+      "units": "Units sold",
+      "period": "Period",
+      "vsPrevious": "vs. previous period",
+      "noPrevious": "No sales in the previous period",
+      "trendByDay": "Sales by day",
+      "trendByHour": "Sales by hour",
+      "trendByMonth": "Sales by month",
+      "topProducts": "Best-selling products",
+      "byCategory": "Sales by category",
+      "paymentMethods": "Payment methods",
+      "peakHours": "Busiest hours",
+      "unitsShort": "{count} units",
+      "billsCount": "{count, plural, one {# bill} other {# bills}}",
+      "shareOfTotal": "{percent} of total",
+      "noCategory": "No category",
+      "empty": "No sales in this period",
+      "emptyHint": "Try another date range.",
+      "emptyShort": "No data",
+      "showTable": "Show table",
+      "showChart": "Show chart",
+      "otherCategories": "Other categories"
+    }
   },
   "purchases": {
     "title": "Purchases",

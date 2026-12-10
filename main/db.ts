@@ -4592,6 +4592,16 @@ export const MIGRATIONS: { version: number; name: string; up: () => void }[] = [
       }
     },
   },
+  {
+    version: 96,
+    name: 'add_customer_credit_limit',
+    up: () => {
+      // Most a customer may owe on fiado. NULL keeps credit uncapped, as before.
+      if (!getColumns(db, 'customers').includes('credit_limit')) {
+        db.exec(`ALTER TABLE customers ADD COLUMN credit_limit REAL CHECK (credit_limit IS NULL OR credit_limit >= 0)`);
+      }
+    },
+  },
 ];
 
 function syncBackupBeforeMigration(fromVersion: number, toVersion: number): void {
@@ -4833,6 +4843,7 @@ function createSchema(): void {
       address TEXT,
       notes TEXT,
       tag_counts TEXT DEFAULT NULL,
+      credit_limit REAL CHECK (credit_limit IS NULL OR credit_limit >= 0),
       is_active INTEGER DEFAULT 1,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP

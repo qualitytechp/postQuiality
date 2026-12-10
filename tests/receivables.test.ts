@@ -356,6 +356,37 @@ async function main() {
     const paidAlready = await call(baseUrl, 'POST', `/api/bills/${creditBillId}/credit`, cashier, { customer_id: 'c-daniela' });
     assertEqual(paidAlready.status, 400, 'a bill that is already paid cannot be turned into a credit sale');
 
+    // ── 10. Credit limit ──────────────────────────────────────────────────
+    console.log('\n10. Credit limit');
+    db.prepare(`INSERT INTO customers (id, name, phone, credit_limit, created_at, updated_at) VALUES ('c-capped', 'Rosa Pérez', '3001112233', 50000, ?, ?)`).run(stamp, stamp);
+    const firstCapped = seedBill({ customerId: null, total: 30000 });
+    const withinLimit = await call(baseUrl, 'POST', `/api/bills/${firstCapped}/credit`, cashier, { customer_id: 'c-capped' });
+    assertEqual(withinLimit.status, 200, 'a fiado inside the limit is accepted');
+
+    const overCredit = seedBill({ customerId: null, total: 25000 });
+    const refused = await call(baseUrl, 'POST', `/api/bills/${overCredit}/credit`, cashier, { customer_id: 'c-capped' });
+    assertEqual(refused.status, 400, 'a fiado that would push the debt past the limit is refused');
+    assertEqual(refused.data.code, 'CREDIT_LIMIT_EXCEEDED', 'with a code the POS can recognise');
+    assertEqual(
+      (db.prepare('SELECT customer_id FROM bills WHERE id = ?').get(overCredit) as any).customer_id, null,
+      'and the refused bill was not charged to the customer',
+    );
+
+    const overAbono = await call(baseUrl, 'POST', `/api/bills/${overCredit}/payment`, cashier, { method: 'cash', amount: '1000', customer_id: 'c-capped' });
+    assertEqual(overAbono.status, 400, 'an abono that leaves more owing than the room left is refused too');
+    assertEqual(overAbono.data.code, 'CREDIT_LIMIT_EXCEEDED', 'for the same reason');
+
+    const fitsAbono = await call(baseUrl, 'POST', `/api/bills/${overCredit}/payment`, cashier, { method: 'cash', amount: '5000', customer_id: 'c-capped' });
+    assertEqual(fitsAbono.status, 200, 'an abono that leaves exactly the room left is accepted');
+
+    db.prepare('UPDATE customers SET credit_limit = 10000 WHERE id = ?').run('c-capped');
+    const collectOverLimit = await call(baseUrl, 'POST', `/api/bills/${firstCapped}/payment`, cashier, { method: 'cash', amount: '1000' });
+    assertEqual(collectOverLimit.status, 200, 'collecting an existing debt is never blocked, even while over a lowered limit');
+
+    const uncapped = seedBill({ customerId: null, total: 900000 });
+    const noLimit = await call(baseUrl, 'POST', `/api/bills/${uncapped}/credit`, cashier, { customer_id: 'c-julian' });
+    assertEqual(noLimit.status, 200, 'a customer without a limit can owe any amount');
+
     console.log('\n' + '='.repeat(60));
     console.log(`Results: ${passed}/${passed + failed} passed, ${failed} failed`);
     server.close();

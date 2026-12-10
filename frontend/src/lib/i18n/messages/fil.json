@@ -205,7 +205,13 @@
     "pointsHistory": "Kasaysayan ng Mga Puntos",
     "totalBalance": "Kabuuang Balanse",
     "totalPointsEarned": "Nakuhang Puntos",
-    "totalPointsRedeemed": "Nagamit na Puntos"
+    "totalPointsRedeemed": "Nagamit na Puntos",
+    "columnCredit": "Utang",
+    "creditLimit": "Limitasyon ng utang",
+    "creditLimitHint": "Pinakamalaking halagang puwedeng utangin ng customer. Walang laman = walang limitasyon.",
+    "creditNoLimit": "Walang limitasyon",
+    "creditLimitOf": "Limitasyon {amount}",
+    "creditLimitInvalid": "Ang limitasyon ay dapat numerong 0 o higit pa"
   },
   "dashboard": {
     "aov": "Average na Halaga ng Order",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Mga ulat",
     "purchases": "Mga Pagbili",
-    "receivables": "Mga Singilin"
+    "receivables": "Mga Singilin",
+    "sales": "Mga Benta"
   },
   "orders": {
     "active": "Aktibo",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "Maling PIN",
     "refundTooManyAttempts": "Sobrang daming subok sa PIN. Maghintay ng 15 minuto.",
     "refundWindowExpired": "Lumipas na ang palugit sa pag-refund ng bentang ito. Mapapahaba ito sa Settings.",
-    "refundFailed": "Hindi naitala ang refund"
+    "refundFailed": "Hindi naitala ang refund",
+    "salesAll": "Lahat",
+    "salesOnCredit": "Utang",
+    "salesSearch": "Maghanap ayon sa numero ng benta…",
+    "salesEmpty": "Wala pang benta"
   },
   "pos": {
     "addCustomer": "Magdagdag ng Customer",
@@ -781,7 +792,18 @@
     "cashReceived": "Natanggap",
     "amountMissing": "Kulang",
     "clearCart": "Burahin ang benta",
-    "clearCartConfirm": "Alisin ang lahat ng produkto sa bentang ito?"
+    "clearCartConfirm": "Alisin ang lahat ng produkto sa bentang ito?",
+    "fiadoButton": "Utang",
+    "fiadoHint": "Babayaran mamaya",
+    "creditOwes": "May utang na {amount}",
+    "creditAvailable": "{amount} na lang mula sa {limit}",
+    "creditNoLimit": "Walang limitasyon sa utang",
+    "creditOverLimit": "Lampas na sa limitasyon ng utang ng customer",
+    "salePaid": "Naitala ang benta #{number}!",
+    "saleOnCredit": "Naitala ang benta #{number} bilang utang. {amount} ang utang.",
+    "salePartiallyPaid": "Naitala ang benta #{number} na may bahagyang bayad. {amount} ang utang.",
+    "salePaidWithPoints": "Naitala ang benta #{number}! Na-credit ang {points} loyalty points.",
+    "processSaleFailed": "Hindi maitala ang benta"
   },
   "printTest": {
     "amt": "Halaga",
@@ -2714,7 +2736,37 @@
     "counted": "Nabilang",
     "billingDetail": "Detalye ng bilihan",
     "noBillsYet": "Wala pang benta sa shift na ito",
-    "toggleItems": "Tingnan ang mga item ng resibong ito"
+    "toggleItems": "Tingnan ang mga item ng resibong ito",
+    "tabOverview": "Buod",
+    "overview": {
+      "presetYesterday": "Kahapon",
+      "presetLast7": "Huling 7 araw",
+      "presetLastMonth": "Nakaraang buwan",
+      "sales": "Benta",
+      "bills": "Mga bill",
+      "avgTicket": "Karaniwang bill",
+      "units": "Nabentang unit",
+      "period": "Panahon",
+      "vsPrevious": "kumpara sa nakaraang panahon",
+      "noPrevious": "Walang benta sa nakaraang panahon",
+      "trendByDay": "Benta bawat araw",
+      "trendByHour": "Benta bawat oras",
+      "trendByMonth": "Benta bawat buwan",
+      "topProducts": "Pinakamabentang produkto",
+      "byCategory": "Benta ayon sa kategorya",
+      "paymentMethods": "Paraan ng pagbayad",
+      "peakHours": "Pinakaabalang oras",
+      "unitsShort": "{count} unit",
+      "billsCount": "{count, plural, one {# bill} other {# bill}}",
+      "shareOfTotal": "{percent} ng kabuuan",
+      "noCategory": "Walang kategorya",
+      "empty": "Walang benta sa panahong ito",
+      "emptyHint": "Subukan ang ibang hanay ng petsa.",
+      "emptyShort": "Walang datos",
+      "showTable": "Ipakita ang talahanayan",
+      "showChart": "Ipakita ang tsart",
+      "otherCategories": "Iba pang kategorya"
+    }
   },
   "purchases": {
     "title": "Mga Pagbili",

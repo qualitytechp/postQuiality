@@ -3,21 +3,19 @@
 import { Fragment } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { useTranslations } from 'use-intl';
-import {
-  PERMISSION_CAPABILITIES,
-  ROLE_DEFINITIONS,
-  capabilityAllows,
-} from '@shared/role-permissions';
+import { capabilityAllows } from '@shared/role-permissions';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 export function PermissionMatrix() {
   const t = useTranslations('permissionMatrix');
   const tStaff = useTranslations('staff');
   const translate = (key: string) => t(key as never);
   const translateStaff = (key: string) => tStaff(key as never);
-  const areas = [...new Set(PERMISSION_CAPABILITIES.map(({ area }) => area))];
+  const { roleDefinitions, permissionCapabilities } = useBusinessFeatures();
+  const areas = [...new Set(permissionCapabilities.map(({ area }) => area))];
   const capabilitiesByArea = areas.map((area) => ({
     area,
-    capabilities: PERMISSION_CAPABILITIES.filter((capability) => capability.area === area),
+    capabilities: permissionCapabilities.filter((capability) => capability.area === area),
   }));
 
   return (
@@ -37,7 +35,7 @@ export function PermissionMatrix() {
               <th scope="col" className="sticky start-0 z-10 min-w-64 border-b border-border bg-muted px-4 py-3 text-start font-semibold text-foreground">
                 {t('capabilityHeader')}
               </th>
-              {ROLE_DEFINITIONS.map((role) => (
+              {roleDefinitions.map((role) => (
                 <th key={role.id} scope="col" className="min-w-28 border-b border-border px-3 py-3 text-center font-semibold text-foreground">
                   <span className="block">{translateStaff(role.labelKey)}</span>
                   <span className="mt-1 block text-xs font-normal text-muted-foreground">{translate(role.descriptionKey)}</span>
@@ -49,7 +47,7 @@ export function PermissionMatrix() {
             {capabilitiesByArea.map(({ area, capabilities }) => (
               <Fragment key={area}>
                 <tr>
-                  <th scope="rowgroup" colSpan={ROLE_DEFINITIONS.length + 1} className="border-y border-border bg-muted px-4 py-2 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <th scope="rowgroup" colSpan={roleDefinitions.length + 1} className="border-y border-border bg-muted px-4 py-2 text-start text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     {translate(`areas.${area}`)}
                   </th>
                 </tr>
@@ -58,7 +56,7 @@ export function PermissionMatrix() {
                     <th scope="row" className="sticky start-0 z-[1] bg-card px-4 py-3 text-start font-medium text-foreground">
                       {translate(`capabilities.${capability.labelKey}`)}
                     </th>
-                    {ROLE_DEFINITIONS.map((role) => {
+                    {roleDefinitions.map((role) => {
                       const allowed = capabilityAllows(capability, role.id);
                       return (
                         <td key={role.id} className="px-3 py-3 text-center text-foreground" aria-label={`${translateStaff(role.labelKey)}: ${allowed ? t('allowed') : t('notAllowed')}`}>

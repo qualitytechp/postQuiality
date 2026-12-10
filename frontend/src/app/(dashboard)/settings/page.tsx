@@ -4376,7 +4376,7 @@ export default function SettingsPage() {
                         ))}
                       </select>
                     </div>
-                    <div>
+                    {isRestaurant && <div>
                       <label htmlFor="kot-language" className="block text-sm font-medium text-foreground mb-1">{t('kotPrintLanguage')}</label>
                       <select
                         id="kot-language"
@@ -4389,9 +4389,9 @@ export default function SettingsPage() {
                           <option key={lang} value={lang}>{LANGUAGES[lang].nativeName}</option>
                         ))}
                       </select>
-                    </div>
+                    </div>}
                   </div>
-                  <p className="text-xs text-gray-400 mt-2">{t('kotPrintLanguageHint')}</p>
+                  {isRestaurant && <p className="text-xs text-gray-400 mt-2">{t('kotPrintLanguageHint')}</p>}
                 </div>
                 <div className="pt-4 border-t border-border">
                   <p className="font-medium text-foreground mb-1">{t('billContent')}</p>
@@ -4405,7 +4405,7 @@ export default function SettingsPage() {
                       { label: t('showTaxBreakdown'), key: 'billShowTaxBreakdown' as const },
                       { label: t('showCustomerName'), key: 'billShowCustomerName' as const },
                       { label: t('showCustomerPhone'), key: 'billShowCustomerPhone' as const },
-                      { label: t('showTableNumber'), key: 'billShowTableNumber' as const },
+                      ...(isRestaurant ? [{ label: t('showTableNumber'), key: 'billShowTableNumber' as const }] : []),
                     ] as const).map((item) => (
                       <div key={item.key} className="flex min-h-11 items-center justify-between gap-3 py-1">
                         <span className="text-sm text-foreground">{item.label}</span>

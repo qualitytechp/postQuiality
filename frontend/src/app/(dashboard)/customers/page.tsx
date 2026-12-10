@@ -44,6 +44,7 @@ export default function CustomersPage() {
   // Permanent delete is destructive and irreversible — narrower than the
   // day-to-day create/edit access cashiers and managers already have.
   const isOwner = hasRole(currentTenant?.role, ROLE_ACCESS.owner);
+  const canSetCreditLimit = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
   const { confirm, ConfirmDialog } = useConfirm();
 
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -55,7 +56,7 @@ export default function CustomersPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
 
-  const [form, setForm] = useState({ name: '', phone: '', email: '', document: '', country_code: dialCode });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', document: '', credit_limit: '', country_code: dialCode });
 
   const [ledgerCustomer, setLedgerCustomer] = useState<Customer | null>(null);
   const [ledgerData, setLedgerData] = useState<{
@@ -119,14 +120,18 @@ export default function CustomersPage() {
   const openAdd = () => {
     setEditingCustomer(null);
 
-    setForm({ name: '', phone: '', email: '', document: '', country_code: dialCode });
+    setForm({ name: '', phone: '', email: '', document: '', credit_limit: '', country_code: dialCode });
     setShowForm(true);
   };
 
   const openEdit = (c: Customer) => {
     setEditingCustomer(c);
 
-    setForm({ name: c.name, phone: c.phone || '', email: c.email || '', document: c.document || '', country_code: c.country_code || dialCode });
+    setForm({
+      name: c.name, phone: c.phone || '', email: c.email || '', document: c.document || '',
+      credit_limit: c.credit_limit === null || c.credit_limit === undefined ? '' : String(c.credit_limit),
+      country_code: c.country_code || dialCode,
+    });
     setShowForm(true);
   };
 
@@ -141,7 +146,18 @@ export default function CustomersPage() {
       toast.error(tPos('invalidPhone', { country: countryName(defaultCountry) }));
       return;
     }
-    const payload = { ...form, phone: norm.e164 ?? '', country_code: norm.countryCode ?? '' };
+    const { credit_limit: creditLimitInput, ...fields } = form;
+    const creditLimit = creditLimitInput.trim() === '' ? null : Number(creditLimitInput);
+    if (creditLimit !== null && (!Number.isFinite(creditLimit) || creditLimit < 0)) {
+      toast.error(tCustomers('creditLimitInvalid'));
+      return;
+    }
+    const payload = {
+      ...fields,
+      phone: norm.e164 ?? '',
+      country_code: norm.countryCode ?? '',
+      ...(canSetCreditLimit ? { credit_limit: creditLimit } : {}),
+    };
     try {
       if (editingCustomer) {
         await api.put(`/customers/${editingCustomer.id}`, payload);
@@ -214,6 +230,7 @@ export default function CustomersPage() {
               <th className="text-end p-4 text-xs font-medium text-muted-foreground uppercase cursor-pointer hover:bg-muted group transition-colors" onClick={() => onSort('loyalty')}>
                 {tCustomer('loyalty')} <SortIcon field="loyalty" sortField={sortField} sortOrder={sortOrder} />
               </th>
+              <th className="text-end p-4 text-xs font-medium text-muted-foreground uppercase">{tCustomers('columnCredit')}</th>
               <th className="text-center p-4 text-xs font-medium text-muted-foreground uppercase">{tCustomers('columnActions')}</th>
               <th className="text-center p-4 text-xs font-medium text-muted-foreground uppercase">{tCustomers('columnLedger')}</th>
             </tr>
@@ -256,6 +273,20 @@ export default function CustomersPage() {
                   ) : (
                     <span className="text-gray-400 text-sm">—</span>
                   )}
+                </td>
+                <td className="p-4 text-end text-sm whitespace-nowrap">
+                  {Number(c.credit_balance) > 0 ? (
+                    <span className={`font-semibold ${c.credit_limit !== null && c.credit_limit !== undefined && Number(c.credit_balance) >= c.credit_limit ? 'text-red-600' : 'text-amber-700 dark:text-amber-400'}`}>
+                      {fmt(Number(c.credit_balance))}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">—</span>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {c.credit_limit === null || c.credit_limit === undefined
+                      ? tCustomers('creditNoLimit')
+                      : tCustomers('creditLimitOf', { amount: fmt(c.credit_limit) })}
+                  </p>
                 </td>
                 <td className="p-4 text-center">
                   <div className="flex items-center justify-center gap-1">
@@ -427,6 +458,15 @@ export default function CustomersPage() {
                 className="w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-brand" />
               <input type="text" inputMode="numeric" dir="ltr" placeholder={`${tPos('customerDocument')} (${tCommon('optional')})`} value={form.document} onChange={(e) => setForm({ ...form, document: e.target.value })}
                 className="w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-brand" />
+              {canSetCreditLimit && (
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium text-foreground">{tCustomers('creditLimit')}</span>
+                  <input type="number" inputMode="decimal" min="0" dir="ltr" placeholder={tCustomers('creditNoLimit')} value={form.credit_limit}
+                    onChange={(e) => setForm({ ...form, credit_limit: e.target.value })}
+                    className="w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-brand" />
+                  <span className="block text-xs text-muted-foreground">{tCustomers('creditLimitHint')}</span>
+                </label>
+              )}
               <Button type="submit" className="w-full">{editingCustomer ? tCustomer('update') : tCustomer('add')}</Button>
             </form>
           </div>

@@ -205,7 +205,13 @@
     "pointsHistory": "Historique des points",
     "totalBalance": "Solde total",
     "totalPointsEarned": "Points gagnés",
-    "totalPointsRedeemed": "Points utilisés"
+    "totalPointsRedeemed": "Points utilisés",
+    "columnCredit": "Crédit",
+    "creditLimit": "Plafond de crédit",
+    "creditLimitHint": "Montant maximal que ce client peut devoir. Vide = sans limite.",
+    "creditNoLimit": "Sans limite",
+    "creditLimitOf": "Plafond {amount}",
+    "creditLimitInvalid": "Le plafond doit être un nombre supérieur ou égal à 0"
   },
   "dashboard": {
     "aov": "Panier moyen",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Rapports",
     "purchases": "Achats",
-    "receivables": "Créances"
+    "receivables": "Créances",
+    "sales": "Ventes"
   },
   "orders": {
     "active": "Actives",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "PIN incorrect",
     "refundTooManyAttempts": "Trop de tentatives de PIN. Attendez 15 minutes.",
     "refundWindowExpired": "Le délai de remboursement de cette vente est dépassé. Vous pouvez l’allonger dans les Réglages.",
-    "refundFailed": "Le remboursement n’a pas pu être enregistré"
+    "refundFailed": "Le remboursement n’a pas pu être enregistré",
+    "salesAll": "Toutes",
+    "salesOnCredit": "À crédit",
+    "salesSearch": "Rechercher par numéro de vente…",
+    "salesEmpty": "Aucune vente"
   },
   "pos": {
     "addCustomer": "Ajouter un client",
@@ -781,7 +792,18 @@
     "cashReceived": "Reçu",
     "amountMissing": "Manque",
     "clearCart": "Vider la vente",
-    "clearCartConfirm": "Retirer tous les produits de cette vente ?"
+    "clearCartConfirm": "Retirer tous les produits de cette vente ?",
+    "fiadoButton": "À crédit",
+    "fiadoHint": "Paie plus tard",
+    "creditOwes": "Doit {amount}",
+    "creditAvailable": "{amount} disponible sur {limit}",
+    "creditNoLimit": "Sans plafond de crédit",
+    "creditOverLimit": "Dépasse le plafond de crédit du client",
+    "salePaid": "Vente n° {number} enregistrée !",
+    "saleOnCredit": "Vente n° {number} à crédit. Reste dû : {amount}.",
+    "salePartiallyPaid": "Vente n° {number} enregistrée avec un acompte. Reste dû : {amount}.",
+    "salePaidWithPoints": "Vente n° {number} enregistrée ! {points} points de fidélité crédités.",
+    "processSaleFailed": "Impossible d’enregistrer la vente"
   },
   "printTest": {
     "amt": "Montant",
@@ -2714,7 +2736,37 @@
     "counted": "Compté",
     "billingDetail": "Détail de la facturation",
     "noBillsYet": "Pas encore de ventes sur ce quart",
-    "toggleItems": "Voir les articles de cette facture"
+    "toggleItems": "Voir les articles de cette facture",
+    "tabOverview": "Aperçu",
+    "overview": {
+      "presetYesterday": "Hier",
+      "presetLast7": "7 derniers jours",
+      "presetLastMonth": "Mois dernier",
+      "sales": "Ventes",
+      "bills": "Factures",
+      "avgTicket": "Panier moyen",
+      "units": "Unités vendues",
+      "period": "Période",
+      "vsPrevious": "vs période précédente",
+      "noPrevious": "Aucune vente sur la période précédente",
+      "trendByDay": "Ventes par jour",
+      "trendByHour": "Ventes par heure",
+      "trendByMonth": "Ventes par mois",
+      "topProducts": "Produits les plus vendus",
+      "byCategory": "Ventes par catégorie",
+      "paymentMethods": "Moyens de paiement",
+      "peakHours": "Heures les plus actives",
+      "unitsShort": "{count} unités",
+      "billsCount": "{count, plural, one {# facture} other {# factures}}",
+      "shareOfTotal": "{percent} du total",
+      "noCategory": "Sans catégorie",
+      "empty": "Aucune vente sur cette période",
+      "emptyHint": "Essayez une autre plage de dates.",
+      "emptyShort": "Aucune donnée",
+      "showTable": "Voir le tableau",
+      "showChart": "Voir le graphique",
+      "otherCategories": "Autres catégories"
+    }
   },
   "purchases": {
     "title": "Achats",

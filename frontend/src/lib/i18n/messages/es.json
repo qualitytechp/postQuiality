@@ -205,7 +205,13 @@
     "pointsHistory": "Historial de puntos",
     "totalBalance": "Saldo total",
     "totalPointsEarned": "Puntos ganados",
-    "totalPointsRedeemed": "Puntos canjeados"
+    "totalPointsRedeemed": "Puntos canjeados",
+    "columnCredit": "Fiado",
+    "creditLimit": "Cupo máximo de fiado",
+    "creditLimitHint": "Lo máximo que este cliente puede deber. Vacío = sin límite.",
+    "creditNoLimit": "Sin límite",
+    "creditLimitOf": "Cupo {amount}",
+    "creditLimitInvalid": "El cupo debe ser un número mayor o igual a 0"
   },
   "dashboard": {
     "aov": "Valor Prom. de Pedido",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Reportes",
     "purchases": "Compras",
-    "receivables": "Cartera"
+    "receivables": "Cartera",
+    "sales": "Ventas"
   },
   "orders": {
     "active": "Activos",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "PIN incorrecto",
     "refundTooManyAttempts": "Demasiados intentos de PIN. Espere 15 minutos.",
     "refundWindowExpired": "Se venció el plazo para devolver esta venta. Puede ampliarlo en Configuración.",
-    "refundFailed": "No se pudo registrar la devolución"
+    "refundFailed": "No se pudo registrar la devolución",
+    "salesAll": "Todas",
+    "salesOnCredit": "Fiadas",
+    "salesSearch": "Buscar por número de venta…",
+    "salesEmpty": "No hay ventas"
   },
   "pos": {
     "addCustomer": "Agregar Cliente",
@@ -781,7 +792,18 @@
     "cashReceived": "Recibido",
     "amountMissing": "Falta",
     "clearCart": "Vaciar venta",
-    "clearCartConfirm": "¿Quitar todos los productos de esta venta?"
+    "clearCartConfirm": "¿Quitar todos los productos de esta venta?",
+    "fiadoButton": "Fiado",
+    "fiadoHint": "No paga ahora",
+    "creditOwes": "Debe {amount}",
+    "creditAvailable": "Disponible {amount} de {limit}",
+    "creditNoLimit": "Sin cupo máximo",
+    "creditOverLimit": "Supera el cupo de fiado del cliente",
+    "salePaid": "¡Venta #{number} registrada!",
+    "saleOnCredit": "Venta #{number} fiada. Queda debiendo {amount}.",
+    "salePartiallyPaid": "Venta #{number} registrada con un abono. Queda debiendo {amount}.",
+    "salePaidWithPoints": "¡Venta #{number} registrada! {points} puntos de fidelidad acreditados.",
+    "processSaleFailed": "No se pudo registrar la venta"
   },
   "printTest": {
     "amt": "Total",
@@ -2621,7 +2643,7 @@
   },
   "reports": {
     "title": "Reportes",
-    "subtitle": "Arma el reporte que necesitas",
+    "subtitle": "Cómo va tu negocio y qué se vende",
     "period": "Periodo",
     "measure": "Medir",
     "groupBy": "Agrupar por",
@@ -2691,7 +2713,7 @@
       "lte": "menor o igual",
       "in": "está en"
     },
-    "tabBuilder": "Generador",
+    "tabBuilder": "Personalizado",
     "tabRegister": "Caja",
     "registerNow": "Caja en curso",
     "noRegisterOpen": "No hay ninguna caja abierta",
@@ -2714,7 +2736,37 @@
     "counted": "Contado",
     "billingDetail": "Detalle de facturación",
     "noBillsYet": "Todavía no hay ventas en este turno",
-    "toggleItems": "Ver artículos de esta factura"
+    "toggleItems": "Ver artículos de esta factura",
+    "tabOverview": "Resumen",
+    "overview": {
+      "presetYesterday": "Ayer",
+      "presetLast7": "Últimos 7 días",
+      "presetLastMonth": "Mes pasado",
+      "sales": "Ventas",
+      "bills": "Facturas",
+      "avgTicket": "Ticket promedio",
+      "units": "Unidades vendidas",
+      "period": "Periodo",
+      "vsPrevious": "vs. periodo anterior",
+      "noPrevious": "Sin ventas en el periodo anterior",
+      "trendByDay": "Ventas por día",
+      "trendByHour": "Ventas por hora",
+      "trendByMonth": "Ventas por mes",
+      "topProducts": "Productos más vendidos",
+      "byCategory": "Ventas por categoría",
+      "paymentMethods": "Métodos de pago",
+      "peakHours": "Horas con más ventas",
+      "unitsShort": "{count} und.",
+      "billsCount": "{count, plural, one {# factura} other {# facturas}}",
+      "shareOfTotal": "{percent} del total",
+      "noCategory": "Sin categoría",
+      "empty": "No hubo ventas en este periodo",
+      "emptyHint": "Prueba con otro rango de fechas.",
+      "emptyShort": "Sin datos",
+      "showTable": "Ver tabla",
+      "showChart": "Ver gráfico",
+      "otherCategories": "Otras categorías"
+    }
   },
   "purchases": {
     "title": "Compras",

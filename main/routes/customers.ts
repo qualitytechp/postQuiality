@@ -3,8 +3,17 @@ import expressRateLimit from 'express-rate-limit';
 import { randomUUID } from 'crypto';
 import { getDatabase, now, getSettingValue } from '../db';
 import { requireRole } from '../middleware/security';
-import { ROLE_ACCESS } from '../../shared/role-permissions';
+import { ROLE_ACCESS, hasRole } from '../../shared/role-permissions';
 import { parsePhoneE164, stripPhoneDigits } from '../lib/phone';
+import { customerCreditStatus } from '../services/receivables';
+
+/** undefined = not sent; null = no limit; NaN = invalid. */
+function parseCreditLimit(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : NaN;
+}
 
 export function parseCustomer(c: any): any {
   if (!c) return c;
@@ -194,8 +203,15 @@ router.get('/', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: 
         FROM loyalty_ledger
         WHERE type = 'debit'
         GROUP BY customer_id
+      ),
+      credit_owed AS (
+        SELECT customer_id, COALESCE(SUM(balance), 0) AS owed
+        FROM bills
+        WHERE customer_id IS NOT NULL AND payment_status IN ('unpaid', 'partial')
+        GROUP BY customer_id
       )
       SELECT c.*,
+        COALESCE(co.owed, 0) as credit_balance,
         COALESCE(os.visits_count, 0) as visits_count,
         COALESCE(os.total_spent, 0) as total_spent,
         MAX(0, COALESCE(lc.credits, 0) - COALESCE(ld.debits, 0)) as wallet_balance,
@@ -204,6 +220,7 @@ router.get('/', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: 
       LEFT JOIN order_stats os ON os.customer_id = c.id
       LEFT JOIN ledger_credits lc ON lc.customer_id = c.id
       LEFT JOIN ledger_debits ld ON ld.customer_id = c.id
+      LEFT JOIN credit_owed co ON co.customer_id = c.id
       WHERE c.is_active = 1
     `;
     const params: any[] = [];
@@ -292,6 +309,21 @@ router.get('/:id', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (re
   }
 });
 
+router.get('/:id/credit', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Request, res: Response) => {
+  try {
+    const db = getDatabase();
+    const customerId = req.params.id as string;
+    if (!db.prepare('SELECT id FROM customers WHERE id = ?').get(customerId)) {
+      return res.status(404).json({ error: 'Customer not found' });
+    }
+    const excludeBill = typeof req.query.exclude_bill === 'string' && req.query.exclude_bill ? req.query.exclude_bill : undefined;
+    res.json(customerCreditStatus(db, customerId, excludeBill));
+  } catch (error: any) {
+    console.error("[API] Internal error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.get('/:id/wallet', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Request, res: Response) => {
   try {
     const db = getDatabase();
@@ -346,6 +378,12 @@ router.post('/', customerWriteRateLimit, requireRole(...ROLE_ACCESS.sales), (req
 
     if (!name || !name.trim()) {
       return res.status(400).json({ message: 'Name is required' });
+    }
+
+    const creditLimit = parseCreditLimit(req.body.credit_limit);
+    if (Number.isNaN(creditLimit)) return res.status(400).json({ message: 'credit_limit must be a non-negative number' });
+    if (creditLimit !== undefined && !hasRole((req as any).user?.role, ROLE_ACCESS.ownerManager)) {
+      return res.status(403).json({ message: 'Only an owner or manager can set a credit limit' });
     }
 
     const finalDocument = document ? String(document).trim() || null : null;
@@ -412,8 +450,8 @@ router.post('/', customerWriteRateLimit, requireRole(...ROLE_ACCESS.sales), (req
     const id = `cust-${randomUUID()}`;
     const timestamp = now();
     db.prepare(`
-      INSERT INTO customers (id, phone, name, email, country_code, address, notes, document, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO customers (id, phone, name, email, country_code, address, notes, document, credit_limit, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       finalPhone,
@@ -423,6 +461,7 @@ router.post('/', customerWriteRateLimit, requireRole(...ROLE_ACCESS.sales), (req
       address ? String(address).trim() : null,
       notes ? String(notes).trim() : null,
       finalDocument,
+      creditLimit ?? null,
       timestamp,
       timestamp
     );
@@ -446,6 +485,14 @@ router.put('/:id', customerWriteRateLimit, requireRole(...ROLE_ACCESS.ownerManag
     if (!customer) {
       return res.status(404).json({ error: 'Customer not found' });
     }
+
+    const creditLimit = parseCreditLimit(req.body.credit_limit);
+    if (Number.isNaN(creditLimit)) return res.status(400).json({ error: 'credit_limit must be a non-negative number' });
+    const creditLimitChanged = creditLimit !== undefined && creditLimit !== (customer.credit_limit ?? null);
+    if (creditLimitChanged && !hasRole((req as any).user?.role, ROLE_ACCESS.ownerManager)) {
+      return res.status(403).json({ error: 'Only an owner or manager can set a credit limit' });
+    }
+    const finalCreditLimit = creditLimit === undefined ? customer.credit_limit ?? null : creditLimit;
 
     let finalPhone: string | null = customer.phone;
     let finalCountryCode: string | null = customer.country_code;
@@ -502,10 +549,11 @@ router.put('/:id', customerWriteRateLimit, requireRole(...ROLE_ACCESS.ownerManag
         address = ?,
         notes = ?,
         document = ?,
+        credit_limit = ?,
         updated_at = ?
       WHERE id = ?
     `).run(
-      finalPhone, finalName, finalEmail, finalCountryCode, finalAddress, finalNotes, finalDocument, now(), req.params.id
+      finalPhone, finalName, finalEmail, finalCountryCode, finalAddress, finalNotes, finalDocument, finalCreditLimit, now(), req.params.id
     );
 
     const updated = db.prepare('SELECT * FROM customers WHERE id = ?').get(req.params.id);

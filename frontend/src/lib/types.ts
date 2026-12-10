@@ -155,6 +155,10 @@ export interface Customer {
   /** Documento de identidad. Opcional: buscable junto al teléfono. */
   document?: string | null;
   document_digits?: string | null;
+  /** Most the customer may owe on fiado; null = no cap. */
+  credit_limit?: number | null;
+  /** What the customer currently owes on fiado. */
+  credit_balance?: number;
 }
 
 export interface Order {

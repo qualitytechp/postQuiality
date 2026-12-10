@@ -11,10 +11,9 @@ import { useTranslations, type AppConfig } from 'use-intl';
 import { useAuthStore } from '@/store/auth';
 import { PermissionMatrix } from '@/components/settings/PermissionMatrix';
 import { useConfirm } from '@/hooks/use-confirm';
-import { ROLE_ACCESS, ROLE_KEYS, hasRole } from '@shared/role-permissions';
+import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
+import { ROLE_ACCESS, hasRole } from '@shared/role-permissions';
 import { ROLE_LABEL_KEYS } from '@/lib/i18n-enums';
-
-const VALID_ROLES = ROLE_KEYS;
 
 type StaffKey = keyof AppConfig['Messages']['staff'];
 
@@ -46,6 +45,7 @@ export default function StaffPage() {
   const tSetup = useTranslations('setup');
   const { currentTenant, user } = useAuthStore();
   const canViewPermissionMatrix = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
+  const { roleDefinitions } = useBusinessFeatures();
   // Permanent delete/merge is destructive and touches every table with a
   // history of who did what — narrower than the manager-level day-to-day
   // staff management above.
@@ -230,6 +230,8 @@ export default function StaffPage() {
   const editingLastActiveOwner = Boolean(editingStaff?.is_active)
     && editingStaff?.role === 'owner'
     && staff.filter((s) => s.role === 'owner' && Boolean(s.is_active)).length === 1;
+  const roleOptions: string[] = roleDefinitions.map(({ id }) => id);
+  if (editingStaff && !roleOptions.includes(editingStaff.role)) roleOptions.push(editingStaff.role);
 
   return (
     <div>
@@ -344,7 +346,7 @@ export default function StaffPage() {
                 }}
                 className="w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-brand"
               >
-                {VALID_ROLES.map((r) => (
+                {roleOptions.map((r) => (
                   <option key={r} value={r} disabled={editingLastActiveOwner && r !== 'owner'}>{roleLabel(r, t)}</option>
                 ))}
               </select>

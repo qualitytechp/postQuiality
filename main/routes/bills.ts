@@ -26,6 +26,7 @@ import {
 } from '../services/tax';
 import { applyPayableRounding } from '../services/tax-engine';
 import { sendEvent } from '../services/telemetry';
+import { assertWithinCreditLimit } from '../services/receivables';
 import {
   getCurrencyFractionDigits,
   getCurrencyMinorUnitFactor,
@@ -1909,6 +1910,9 @@ function preparePaymentBatch(
   if (appliedCents > 0 && appliedCents < remainingCents && !effectiveCustomerId) {
     throw Object.assign(new Error('A customer is required to record a partial payment'), { statusCode: 400 });
   }
+  if (appliedCents < remainingCents && effectiveCustomerId && isSaleStillOpen(db, bill)) {
+    assertWithinCreditLimit(db, String(effectiveCustomerId), bill.id, (remainingCents - appliedCents) / minorFactor);
+  }
 
   if (prepared.some((line) => line.payment.method === 'wallet')) {
     if (!effectiveCustomerId) throw Object.assign(new Error('Customer association is required for wallet payment'), { statusCode: 400 });
@@ -1919,6 +1923,15 @@ function preparePaymentBatch(
     if (walletPoints < pointsRequired) throw Object.assign(new Error(`Insufficient wallet balance. Available: ${walletPoints} points, Required: ${pointsRequired}`), { statusCode: 400 });
   }
   return { bill, prepared, existingPayments, effectiveCustomerId };
+}
+
+/**
+ * The credit limit applies when a sale is handed over owing money, not when
+ * an existing debt is being collected later from Cartera.
+ */
+function isSaleStillOpen(db: ReturnType<typeof getDatabase>, bill: any): boolean {
+  const order = db.prepare('SELECT status FROM orders WHERE id = ?').get(bill.order_id) as { status?: string } | undefined;
+  return order?.status !== 'completed';
 }
 
 /**
@@ -2077,7 +2090,7 @@ router.post('/:id/payment', requireRole(...ROLE_ACCESS.ownerManagerCashier), (re
   } catch (error: any) {
     const statusCode = error.statusCode || 500;
     console.error('[API] Bill payment failed:', error);
-    res.status(statusCode).json({ error: statusCode >= 500 ? 'Bill payment failed' : error.message });
+    res.status(statusCode).json({ error: statusCode >= 500 ? 'Bill payment failed' : error.message, code: error.code });
   }
 });
 
@@ -2106,7 +2119,7 @@ router.post('/:id/payments', requireRole(...ROLE_ACCESS.ownerManagerCashier), (r
   } catch (error: any) {
     const statusCode = error.statusCode || 500;
     console.error('[API] Batch bill payment failed:', error);
-    res.status(statusCode).json({ error: statusCode >= 500 ? 'Bill payment failed' : error.message });
+    res.status(statusCode).json({ error: statusCode >= 500 ? 'Bill payment failed' : error.message, code: error.code });
   }
 });
 
@@ -2137,6 +2150,9 @@ router.post('/:id/credit', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req
       if (!db.prepare('SELECT id FROM customers WHERE id = ?').get(customerId)) {
         throw Object.assign(new Error('Customer not found'), { statusCode: 400 });
       }
+      if (isSaleStillOpen(db, bill)) {
+        assertWithinCreditLimit(db, customerId, bill.id, Math.max(0, Number(bill.total) - Number(bill.paid_amount || 0)));
+      }
 
       const changedAt = now();
       if (!bill.customer_id) {
@@ -2152,7 +2168,7 @@ router.post('/:id/credit', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req
   } catch (error: any) {
     const statusCode = error.statusCode || 500;
     console.error('[API] Credit sale failed:', error);
-    res.status(statusCode).json({ error: statusCode >= 500 ? 'Credit sale failed' : error.message });
+    res.status(statusCode).json({ error: statusCode >= 500 ? 'Credit sale failed' : error.message, code: error.code });
   }
 });
 

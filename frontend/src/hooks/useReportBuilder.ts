@@ -19,6 +19,7 @@ export interface ReportDefinition {
   from: string;
   to: string;
   sort?: { key: string; direction: 'asc' | 'desc' };
+  limit?: number;
 }
 
 export interface ReportColumn {

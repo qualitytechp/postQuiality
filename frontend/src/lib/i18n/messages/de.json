@@ -205,7 +205,13 @@
     "pointsHistory": "Punkteverlauf",
     "totalBalance": "Gesamtsaldo",
     "totalPointsEarned": "Gesammelte Punkte",
-    "totalPointsRedeemed": "Eingelöste Punkte"
+    "totalPointsRedeemed": "Eingelöste Punkte",
+    "columnCredit": "Kredit",
+    "creditLimit": "Kreditlimit",
+    "creditLimitHint": "Höchstbetrag, den dieser Kunde schulden darf. Leer = kein Limit.",
+    "creditNoLimit": "Kein Limit",
+    "creditLimitOf": "Höchstbetrag {amount}",
+    "creditLimitInvalid": "Das Limit muss eine Zahl ab 0 sein"
   },
   "dashboard": {
     "aov": "Durchschnittlicher Bestellwert",
@@ -389,7 +395,8 @@
     "whatsapp": "WhatsApp",
     "reports": "Berichte",
     "purchases": "Einkäufe",
-    "receivables": "Forderungen"
+    "receivables": "Forderungen",
+    "sales": "Verkäufe"
   },
   "orders": {
     "active": "Aktiv",
@@ -547,7 +554,11 @@
     "refundPinInvalid": "Falsche PIN",
     "refundTooManyAttempts": "Zu viele PIN-Versuche. Warte 15 Minuten.",
     "refundWindowExpired": "Die Frist für diese Erstattung ist abgelaufen. Du kannst sie in den Einstellungen verlängern.",
-    "refundFailed": "Die Erstattung konnte nicht erfasst werden"
+    "refundFailed": "Die Erstattung konnte nicht erfasst werden",
+    "salesAll": "Alle",
+    "salesOnCredit": "Angeschrieben",
+    "salesSearch": "Nach Verkaufsnummer suchen…",
+    "salesEmpty": "Noch keine Verkäufe"
   },
   "pos": {
     "addCustomer": "Kunde hinzufügen",
@@ -781,7 +792,18 @@
     "cashReceived": "Erhalten",
     "amountMissing": "Fehlt",
     "clearCart": "Verkauf leeren",
-    "clearCartConfirm": "Alle Produkte aus diesem Verkauf entfernen?"
+    "clearCartConfirm": "Alle Produkte aus diesem Verkauf entfernen?",
+    "fiadoButton": "Anschreiben",
+    "fiadoHint": "Zahlt später",
+    "creditOwes": "Schuldet {amount}",
+    "creditAvailable": "{amount} von {limit} verfügbar",
+    "creditNoLimit": "Kein Kreditlimit",
+    "creditOverLimit": "Überschreitet das Kreditlimit des Kunden",
+    "salePaid": "Verkauf #{number} erfasst!",
+    "saleOnCredit": "Verkauf #{number} angeschrieben. {amount} offen.",
+    "salePartiallyPaid": "Verkauf #{number} mit Anzahlung erfasst. {amount} offen.",
+    "salePaidWithPoints": "Verkauf #{number} erfasst! {points} Treuepunkte gutgeschrieben.",
+    "processSaleFailed": "Verkauf konnte nicht erfasst werden"
   },
   "printTest": {
     "amt": "Betrag",
@@ -2714,7 +2736,37 @@
     "counted": "Gezählt",
     "billingDetail": "Abrechnungsdetail",
     "noBillsYet": "Noch keine Verkäufe in dieser Schicht",
-    "toggleItems": "Artikel dieser Rechnung anzeigen"
+    "toggleItems": "Artikel dieser Rechnung anzeigen",
+    "tabOverview": "Übersicht",
+    "overview": {
+      "presetYesterday": "Gestern",
+      "presetLast7": "Letzte 7 Tage",
+      "presetLastMonth": "Letzter Monat",
+      "sales": "Umsatz",
+      "bills": "Rechnungen",
+      "avgTicket": "Durchschnittsbon",
+      "units": "Verkaufte Einheiten",
+      "period": "Zeitraum",
+      "vsPrevious": "ggü. Vorperiode",
+      "noPrevious": "Keine Verkäufe in der Vorperiode",
+      "trendByDay": "Umsatz pro Tag",
+      "trendByHour": "Umsatz pro Stunde",
+      "trendByMonth": "Umsatz pro Monat",
+      "topProducts": "Meistverkaufte Produkte",
+      "byCategory": "Umsatz nach Kategorie",
+      "paymentMethods": "Zahlungsarten",
+      "peakHours": "Umsatzstärkste Stunden",
+      "unitsShort": "{count} Stk.",
+      "billsCount": "{count, plural, one {# Rechnung} other {# Rechnungen}}",
+      "shareOfTotal": "{percent} vom Gesamt",
+      "noCategory": "Ohne Kategorie",
+      "empty": "Keine Verkäufe in diesem Zeitraum",
+      "emptyHint": "Versuche einen anderen Zeitraum.",
+      "emptyShort": "Keine Daten",
+      "showTable": "Tabelle anzeigen",
+      "showChart": "Diagramm anzeigen",
+      "otherCategories": "Weitere Kategorien"
+    }
   },
   "purchases": {
     "title": "Einkäufe",

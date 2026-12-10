@@ -18,6 +18,7 @@ import { getCountryByCode, getCurrencyMinorUnitFactor } from '@/lib/countries';
 import { getDiscountInputStep, normalizeFixedDiscountValue } from '@/lib/currency-input';
 import { CurrencyTouchNumberPad } from '@/components/pos/TouchNumberPad';
 import CustomerSearch from '@/components/pos/CustomerSearch';
+import { CreditStatus, FiadoButton, creditExceeds, useCustomerCredit } from '@/components/pos/FiadoControls';
 import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 import {
   defaultDiscountTypeForMode,
@@ -305,6 +306,15 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
     typed.delete(idx);
   };
 
+  const credit = useCustomerCredit(cart.customerId);
+  const isFiado = !!preview && remainingMinor > 0 && totalPaymentMinor === 0;
+  const chooseFiado = () => {
+    typedAmountsRef.current.clear();
+    setPaymentsTouched(true);
+    setPayments((current) => current.map((payment) => ({ ...payment, amount: '' })));
+    setWalletAmount('');
+  };
+
   const hasCash = payments.some((p) => p.method === 'cash' && (parseFloat(p.amount) || 0) > 0);
   const change = hasCash && totalPaymentMinor > remainingMinor
     ? (totalPaymentMinor - remainingMinor) / minorFactor
@@ -408,6 +418,10 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
       toast.error(t('partialPaymentCustomerRequired'));
       return;
     }
+    if (totalPaymentMinor < remainingMinor && creditExceeds(credit, (remainingMinor - totalPaymentMinor) / minorFactor)) {
+      toast.error(t('creditOverLimit'));
+      return;
+    }
     if (walletAmt > 0 && walletBalance === null) {
       toast.error(t('paymentFailed'));
       return;
@@ -462,6 +476,7 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
 
   const amountPlaceholder = unitAdapter.maxDecimals === 0 ? '0' : '0.00';
   const shortMinor = Math.max(0, remainingMinor - totalPaymentMinor);
+  const overCreditLimit = shortMinor > 0 && creditExceeds(credit, shortMinor / minorFactor);
   const hasAdjustments = !!preview && (
     preview.discountAmount > 0 || preview.taxAmount > 0 || preview.packagingCharge > 0 || preview.roundOff !== 0
   );
@@ -562,6 +577,7 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
                   </div>
                 </div>;
               })}
+              <FiadoButton active={isFiado} onClick={chooseFiado} />
             </div>
 
             {/* Loyalty Wallet Section */}
@@ -708,7 +724,9 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
                 <span className="text-sm font-semibold text-amber-800">
                   {t('partialPaymentBalance', { amount: currencyFmt(shortMinor / minorFactor) })}
                 </span>
-                {!cart.customerId && (
+                {cart.customerId ? (
+                  <CreditStatus credit={credit} newDebt={shortMinor / minorFactor} />
+                ) : (
                   <div className="space-y-1">
                     <p className="text-xs text-amber-700">{t('partialPaymentCustomerRequired')}</p>
                     <CustomerSearch />
@@ -766,6 +784,7 @@ export default function PrepaidCheckoutModal({ currency, onClose, onConfirm }: P
             disabled={
               processing || taxLoading || (!preview && !hasInvalidFixedDiscount)
               || (totalPaymentMinor < remainingMinor && !cart.customerId)
+              || overCreditLimit
             }
             className="w-full h-14 text-lg font-bold rounded-xl"
             size="lg"
