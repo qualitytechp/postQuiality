@@ -738,7 +738,7 @@ function createWindow(): void {
     }, RENDERER_STABILITY_RESET_MS);
   });
 
-  mainWindow.webContents.on('render-process-gone', (event, details) => {
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
     log.error('[Window] Renderer process gone:', details.reason);
     console.error('[Window] Renderer process gone:', details.reason);
 
@@ -1202,11 +1202,11 @@ async function initialize(): Promise<void> {
     googleDrive.start();
     autoBackup.start();
 
-    console.log('[Flo] Starting KDS server on port 3002...');
+    console.log('[Flo] Starting KDS server...');
     await startKdsServer();
     if (isShutdownRequested()) return;
 
-    console.log('[Flo] Starting Server App on port 3003...');
+    console.log('[Flo] Starting Server App...');
     await startServerApp();
     if (isShutdownRequested()) return;
 

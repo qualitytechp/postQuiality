@@ -75,7 +75,7 @@ function capitalize(text: string): string {
 }
 
 /** Column header row, composed from the document's own header labels. */
-function compactItemHeader(block: ItemTableBlock, nameLen: number, amtLen: number, language: string, capabilities?: ThermalPrinterCapabilities): string {
+function compactItemHeader(block: ItemTableBlock, nameLen: number, amtLen: number, _language: string, capabilities?: ThermalPrinterCapabilities): string {
   const qtyW = 4;
   const itemLabel = normalizeThermalText(labelOf(block.header.item), capabilities);
   const qtyLabel = normalizeThermalText(labelOf(block.header.quantity), capabilities);
@@ -119,7 +119,7 @@ export function renderBillDocumentToCompactLines(
   const recordFinancialLines = (start: number, rendered: readonly string[], financial = true): void => {
     if (!financial) return;
     if (!options.financialLineRanges) return;
-    rendered.forEach((line, offset) => {
+    rendered.forEach((_line, offset) => {
       options.financialLineRanges!.push({ lineIndex: start + offset, lineCount: 1 });
     });
   };

@@ -10,7 +10,7 @@ import {
   OPEN_ENDED, accountsWithBalances, businessToday, cashMovementSince, listAccounts,
   minorFactor, openCashSession, tenantTimezone,
 } from './cartera';
-import { listPayables, bucketFor, type AgeBucket } from './payables';
+import { listPayables, type AgeBucket } from './payables';
 import { listReceivables } from './receivables';
 
 type Buckets = Record<AgeBucket, number>;

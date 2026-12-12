@@ -40,7 +40,7 @@ function parseImportSchemaVersion(value: unknown): number {
   return /^(?:0|[1-9]\d*)$/.test(raw) ? Number(raw) : -1;
 }
 
-router.get('/export', requireRole(...ROLE_ACCESS.owner), (req: Request, res: Response) => {
+router.get('/export', requireRole(...ROLE_ACCESS.owner), (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
 
@@ -504,7 +504,7 @@ router.get('/download', requireRole(...ROLE_ACCESS.owner), requireMasterPinWhenA
   }
 }));
 
-router.get('/tables', requireRole(...ROLE_ACCESS.owner), (req: Request, res: Response) => {
+router.get('/tables', requireRole(...ROLE_ACCESS.owner), (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const tables = db.prepare(`

@@ -9,7 +9,8 @@ const eslintConfig = defineConfig([
     rules: {
       // Static export uses dynamic data URLs, QR codes, and user-selected
       // product images; next/image optimization is unavailable in Electron.
-      "@next/next/no-img-element": "off"
+      "@next/next/no-img-element": "off",
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }]
     }
   },
   // Override default ignores of eslint-config-next.

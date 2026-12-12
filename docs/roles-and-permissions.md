@@ -30,7 +30,8 @@ A check means the role is allowed to use the capability. A dash means it is not 
 | Customers | Edit customers | ✓ | ✓ | ✓ | — | — |
 | Customers | Repair customer phone records | ✓ | ✓ | — | — | — |
 | Customers | Clean up customer records | ✓ | — | — | — | — |
-| Menu | Manage products, categories, and addons | ✓ | ✓ | — | — | — |
+| Menu | Create, edit, and delete products | ✓ | ✓ | ✓ | — | — |
+| Menu | Manage categories and addons | ✓ | ✓ | — | — | — |
 | Menu | Import and export menu data | ✓ | ✓ | — | — | — |
 | Orders | Manage tables | ✓ | ✓ | — | — | — |
 | Orders | Move orders between tables | ✓ | ✓ | ✓ | ✓ | — |

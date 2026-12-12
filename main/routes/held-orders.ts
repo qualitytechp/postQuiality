@@ -119,7 +119,7 @@ function parseStoredHeldOrder(row: HeldOrderRow): Record<string, unknown> | null
   }
 }
 
-router.get('/', heldOrderReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Request, res: Response) => {
+router.get('/', heldOrderReadRateLimit, requireRole(...ROLE_ACCESS.sales), (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const rows = db.prepare('SELECT * FROM held_orders ORDER BY updated_at DESC').all() as HeldOrderRow[];

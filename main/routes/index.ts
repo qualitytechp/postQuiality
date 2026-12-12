@@ -48,7 +48,6 @@ const OWNER_MANAGER_ROLE_PLACEHOLDERS = ROLE_ACCESS.ownerManager.map(() => '?').
 import {
   calculateConfiguredChargeTaxes,
   combineItemAndChargeTaxes,
-  getActiveCountryPack,
   invertTaxBreakdown,
   invertTaxSnapshot,
 } from '../services/tax';
@@ -135,7 +134,7 @@ export function registerRoutes(app: Express): void {
   }));
 
   // Returns active tax categories for product configuration.
-  app.get('/api/tax/categories', requireRole(...ROLE_ACCESS.ownerManager), asyncHandler(async (req, res) => {
+  app.get('/api/tax/categories', requireRole(...ROLE_ACCESS.ownerManager), asyncHandler(async (_req, res) => {
     try {
       const { getActiveCountryPack, hasConfiguredTaxCategories, previewCategoryRate } = await import('../services/tax');
       const country = getSettingValue('country') || 'IN';
@@ -168,7 +167,7 @@ export function registerRoutes(app: Express): void {
   }));
 
   // Returns cached mobile pairing code or generates fresh code if missing or expired.
-  app.get('/api/mobile/pairing-code', requireRole(...ROLE_ACCESS.owner), asyncHandler(async (req, res) => {
+  app.get('/api/mobile/pairing-code', requireRole(...ROLE_ACCESS.owner), asyncHandler(async (_req, res) => {
     try {
       const cached = getCachedPairingCode();
       if (cached) {
@@ -191,7 +190,7 @@ export function registerRoutes(app: Express): void {
   }));
 
   // Explicit rotate — disconnects every currently-paired RevFlo device.
-  app.post('/api/mobile/rotate-code', requireRole(...ROLE_ACCESS.owner), asyncHandler(async (req, res) => {
+  app.post('/api/mobile/rotate-code', requireRole(...ROLE_ACCESS.owner), asyncHandler(async (_req, res) => {
     try {
       const { code, expires_at } = await cloudSync.generatePairingCode(true);
       setCachedPairingCode(code, expires_at);
@@ -206,7 +205,7 @@ export function registerRoutes(app: Express): void {
   }));
 
   // Paired RevFlo devices for this store — Settings > Mobile App session list.
-  app.get('/api/mobile/devices', requireRole(...ROLE_ACCESS.owner), asyncHandler(async (req, res) => {
+  app.get('/api/mobile/devices', requireRole(...ROLE_ACCESS.owner), asyncHandler(async (_req, res) => {
     try {
       const devices = await cloudSync.listPairedDevices();
       res.json({ devices });
@@ -276,7 +275,7 @@ export function registerRoutes(app: Express): void {
   // CRM lookup endpoint (frontend uses this)
   app.get('/api/crm/lookup', inlineCustomerLookupRateLimit, requireRole(...ROLE_ACCESS.sales), (req, res) => {
     try {
-      const { phone, country_code } = req.query;
+      const { phone } = req.query;
       if (!phone) {
         return res.status(400).json({ error: 'Phone number required' });
       }

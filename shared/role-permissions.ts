@@ -92,6 +92,7 @@ export const PERMISSION_CAPABILITIES = [
   { id: 'customersEdit', area: 'customers', labelKey: 'customersEdit', allowedRoles: ROLE_ACCESS.ownerManagerCashier },
   { id: 'customerMaintenance', area: 'customers', labelKey: 'customerMaintenance', allowedRoles: ROLE_ACCESS.ownerManager },
   { id: 'customerCleanup', area: 'customers', labelKey: 'customerCleanup', allowedRoles: ROLE_ACCESS.owner },
+  { id: 'productsManage', area: 'menu', labelKey: 'productsManage', allowedRoles: ROLE_ACCESS.ownerManagerCashier },
   { id: 'catalogManagement', area: 'menu', labelKey: 'catalogManagement', allowedRoles: ROLE_ACCESS.ownerManager },
   { id: 'menuImportExport', area: 'menu', labelKey: 'menuImportExport', allowedRoles: ROLE_ACCESS.ownerManager },
   { id: 'tablesManage', area: 'orders', labelKey: 'tablesManage', allowedRoles: ROLE_ACCESS.ownerManager },

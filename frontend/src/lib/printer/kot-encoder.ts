@@ -35,7 +35,7 @@ export interface KotOptions {
 // Must match main/printers/profiles.ts generic-escpos-58/80 fontAColumns.
 const CHARS: Record<58 | 80, number> = { 58: 42, 80: 48 };
 
-function safePrinterTextForLanguage(language: string, columns: number, capabilities?: ThermalPrinterCapabilities) {
+function safePrinterTextForLanguage(language: string, _columns: number, capabilities?: ThermalPrinterCapabilities) {
   return <T extends { text(value: string): T }>(
     enc: T,
     value: string,
@@ -191,7 +191,7 @@ function thermalSafeMetadataValue(value: string, language: string, arabicShaping
   return thermalSafeHeaderText(value, UNSUPPORTED_METADATA_PLACEHOLDER, language, arabicShaping, capabilities);
 }
 
-function thermalSafeHeaderText(value: string, fallback: string, language: string, arabicShaping: boolean, capabilities?: ThermalPrinterCapabilities): string {
+function thermalSafeHeaderText(value: string, fallback: string, _language: string, arabicShaping: boolean, capabilities?: ThermalPrinterCapabilities): string {
   return thermalTextFallback(value, fallback, mergeThermalCapabilities(capabilities ?? GENERIC_THERMAL_CAPABILITIES, arabicShaping));
 }
 

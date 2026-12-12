@@ -75,7 +75,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { href: '/reports', labelKey: 'reports', icon: BarChart3, roles: ROLE_ACCESS.owner, businessTypes: null },
   { href: '/orders', labelKey: 'orders', icon: ClipboardList, roles: ROLE_ACCESS.ownerManagerCashier, businessTypes: null },
   { href: '/whatsapp', labelKey: 'whatsapp', icon: MessageCircle, roles: ROLE_ACCESS.ownerManagerCashier, businessTypes: null },
-  { href: '/products', labelKey: 'products', icon: Package, roles: ROLE_ACCESS.ownerManager, businessTypes: null },
+  { href: '/products', labelKey: 'products', icon: Package, roles: ROLE_ACCESS.ownerManagerCashier, businessTypes: null },
   // Sin businessTypes: comprarle al proveedor es igual en un restaurante que
   // en un fruver, así que el módulo no depende del tipo de negocio.
   { href: '/purchases', labelKey: 'purchases', icon: Truck, roles: ROLE_ACCESS.ownerManager, businessTypes: null },

@@ -26,6 +26,42 @@ function normalizeIpForRateLimit(ip: string): string {
   return lower.startsWith('::ffff:') ? lower.substring(7) : lower;
 }
 
+/** Exact extra origins (e.g. a tunnel URL) opted in through FLO_ALLOWED_ORIGINS, comma-separated. */
+let extraOriginsCache: { raw: string; origins: Set<string> } | null = null;
+
+export function extraAllowedOrigins(): Set<string> {
+  const raw = process.env.FLO_ALLOWED_ORIGINS || '';
+  if (extraOriginsCache?.raw === raw) return extraOriginsCache.origins;
+  const origins = new Set<string>();
+  for (const entry of raw.split(',')) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') origins.add(parsed.origin);
+    } catch {
+      console.warn('[Security] Ignoring invalid FLO_ALLOWED_ORIGINS entry');
+    }
+  }
+  extraOriginsCache = { raw, origins };
+  return origins;
+}
+
+/**
+ * Rate-limit key. A tunnel delivers every remote client from loopback, so when
+ * extra origins are enabled the client IP the tunnel appended last is used instead.
+ */
+function rateLimitKey(req: Request): string {
+  const ip = normalizeIpForRateLimit(req.ip || req.socket.remoteAddress || 'unknown');
+  if ((ip === '127.0.0.1' || ip === '::1') && extraAllowedOrigins().size > 0) {
+    const forwarded = req.headers['x-forwarded-for'];
+    const chain = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded || '').split(',');
+    const client = chain[chain.length - 1]?.trim();
+    if (client) return 'fwd:' + normalizeIpForRateLimit(client);
+  }
+  return ip;
+}
+
 /** In-memory rate limiter for local Express API keyed by canonicalized IP. */
 export function rateLimit(options: RateLimitOptions = {}) {
   const windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
@@ -35,9 +71,8 @@ export function rateLimit(options: RateLimitOptions = {}) {
   const requests = new Map<string, RateLimitRecord>();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
-    const ip = normalizeIpForRateLimit(rawIp);
+    const ip = rateLimitKey(req);
 
     // Bound in-memory table: sweep expired entries once past threshold.
     if (requests.size > 1000) {
@@ -275,7 +310,7 @@ export function requireRole(...roles: readonly string[]) {
 }
 
 /** Gates authenticated KDS REST endpoints behind the kds_enabled setting. */
-export function requireKdsEnabled(req: Request, res: Response, next: () => void) {
+export function requireKdsEnabled(_req: Request, res: Response, next: () => void) {
   if (!isKdsEnabled()) {
     return res.status(403).json({ error: 'KDS is disabled for this business' });
   }
@@ -283,7 +318,7 @@ export function requireKdsEnabled(req: Request, res: Response, next: () => void)
 }
 
 /** Gates KDS pairing endpoints behind kds_enabled, returning 404 when disabled. */
-export function requireKdsEnabledOr404(req: Request, res: Response, next: () => void) {
+export function requireKdsEnabledOr404(_req: Request, res: Response, next: () => void) {
   if (!isKdsEnabled()) {
     return res.status(404).json({ error: 'Not found' });
   }
@@ -367,9 +402,12 @@ export const corsOptions = {
       if (hostname === 'localhost' || hostname.endsWith('.local') || isAllowedPrivateIp(hostname)) {
         return callback(null, true);
       }
+      if (extraAllowedOrigins().has(parsedOrigin.origin)) {
+        return callback(null, true);
+      }
       
       callback(new Error('Not allowed by CORS'));
-    } catch (err) {
+    } catch {
       callback(new Error('Invalid origin format'));
     }
   }

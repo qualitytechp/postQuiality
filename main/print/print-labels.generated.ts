@@ -125,7 +125,7 @@ const PRINT_LABELS: Record<PrintLabelLanguage, PrintLabelTable> = {
     'print.test.columns': "Columnas",
     'print.test.wrapHint': "Si la siguiente línea se corta, elija un valor de columnas menor.",
     'print.test.success': "¡Si puede leer esto, su impresora funciona!",
-    'print.cashier': "Usuario",
+    'print.cashier': "Vendedor",
     'print.customerDocument': "CC/NIT",
     'print.itemCount': "Artículos",
     'print.cashTendered': "Recibido",

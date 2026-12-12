@@ -40,7 +40,7 @@ export function ReportChart({ model }: { model: ReportBuilderModel }) {
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" className="min-w-[28rem]">
           <line x1={padX} y1={H - padBottom} x2={W - padX} y2={H - padBottom} stroke="currentColor" className="text-border" strokeWidth="1" />
-          {view === 'bars' ? rows.map((row, i) => {
+          {view === 'bars' ? rows.map((_row, i) => {
             const h = Math.max(2, (values[i] / max) * usableH);
             return (
               <rect

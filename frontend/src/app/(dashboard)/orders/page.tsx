@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';
-import { CreditCard, Trash2, RotateCcw, Clock, MessageCircle, Printer, XCircle, Lock, Percent, Banknote, Search, Plus, ChevronDown, ChevronRight, UserPlus, User, ShoppingBag, Send, Loader2, Ban, Download, Undo2 } from 'lucide-react';
+import { CreditCard, Trash2, RotateCcw, Clock, MessageCircle, Printer, XCircle, Lock, Percent, Banknote, Search, Plus, X, ChevronDown, ChevronRight, UserPlus, User, ShoppingBag, Send, Loader2, Ban, Download, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PaymentModal from '@/components/pos/PaymentModal';
 import CreateCustomerModal from '@/components/pos/CreateCustomerModal';
@@ -118,6 +118,33 @@ interface Filters {
   table: string;
   type: string;
   status: string;
+  dateFrom: string;
+  dateTo: string;
+  seller: string;
+  paymentMethod: string;
+  paymentStatus: string;
+}
+
+const FILTER_CONTROL_CLASS = 'px-3 py-2 border border-border bg-card rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand';
+
+const EMPTY_FILTERS: Filters = { search: '', table: '', type: '', status: '', dateFrom: '', dateTo: '', seller: '', paymentMethod: '', paymentStatus: '' };
+const ORDERS_PAGE_SIZE = 50;
+const ORDERS_MAX_PAGE_SIZE = 500;
+
+/** Server-side query for the sales list; the "active" status stays client-side because it depends on KDS state. */
+function buildOrdersQuery(filters: Filters, tab: FilterType): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (filters.search.trim()) params.q = filters.search.trim();
+  if (filters.table) params.table_id = filters.table;
+  if (filters.type) params.type = filters.type;
+  if (filters.status === 'completed' || filters.status === 'cancelled') params.status = filters.status;
+  if (filters.dateFrom) params.start_date = filters.dateFrom;
+  if (filters.dateTo) params.end_date = filters.dateTo;
+  if (filters.seller) params.user_id = filters.seller;
+  if (filters.paymentMethod) params.payment_method = filters.paymentMethod;
+  if (tab === 'unpaid') params.payment_status = 'unpaid,partial';
+  else if (filters.paymentStatus) params.payment_status = filters.paymentStatus;
+  return params;
 }
 
 interface CancelModal {
@@ -182,7 +209,19 @@ export default function OrdersPage() {
   const isWhatsAppReady = useWhatsAppReady();
 
   // Consolidated filter state
-  const [filters, setFilters] = useState<Filters>({ search: '', table: '', type: '', status: '' });
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [nextCursor, setNextCursor] = useState<number | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [sellers, setSellers] = useState<{ id: string; name: string }[]>([]);
+  const [usedPaymentMethods, setUsedPaymentMethods] = useState<string[]>([]);
+  const ordersQueryRef = useRef<Record<string, string>>({});
+  const loadedCountRef = useRef(ORDERS_PAGE_SIZE);
+  const hasActiveFilters = Object.entries(filters).some(([, value]) => value !== '');
+  const builtInMethodLabels: Record<string, string> = { cash: tPos('methodCash'), card: tPos('methodCard'), wallet: tPos('methodWallet') };
+  const paymentMethodOptions = usedPaymentMethods.map((method) => ({ value: method, label: builtInMethodLabels[method] ?? method }))
+    .map((option, _index, all) => (all.filter((other) => other.label === option.label).length > 1 && option.label !== option.value
+      ? { ...option, label: `${option.label} (${option.value})` }
+      : option));
 
   // Consolidated cancel modal state
   const [cancelModal, setCancelModal] = useState<CancelModal | null>(null);
@@ -282,11 +321,26 @@ export default function OrdersPage() {
     }
   };
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (opts: { append?: boolean } = {}) => {
+    const query = ordersQueryRef.current;
     try {
-      const { data } = await api.get('/orders', { params: { per_page: 50 } });
-      const orders = data.orders || [];
-      setOrders(orders);
+      const perPage = opts.append ? ORDERS_PAGE_SIZE : Math.min(Math.max(ORDERS_PAGE_SIZE, loadedCountRef.current), ORDERS_MAX_PAGE_SIZE);
+      const params: Record<string, string | number> = { ...query, per_page: perPage };
+      if (opts.append && nextCursor !== null) params.before_id = nextCursor;
+      const { data } = await api.get('/orders', { params });
+      // A filter change while this request was in flight makes its rows stale.
+      if (query !== ordersQueryRef.current) return;
+      const orders: Order[] = data.orders || [];
+      setNextCursor(typeof data.nextCursor === 'number' ? data.nextCursor : null);
+      if (opts.append) {
+        setOrders((current) => {
+          const merged = [...current, ...orders.filter((order) => !current.some((existing) => existing.id === order.id))];
+          loadedCountRef.current = merged.length;
+          return merged;
+        });
+      } else {
+        setOrders(orders);
+      }
       // Fetch print history only for bills we haven't fetched yet
       orders.forEach((order: Order) => {
         if (order.bill?.id && !fetchedBillIdsRef.current.has(order.bill.id)) {
@@ -298,8 +352,36 @@ export default function OrdersPage() {
       toast.error(tOrders('loadOrdersFailed'));
     } finally {
       setLoading(false);
+      if (opts.append) setLoadingMore(false);
     }
   };
+
+  const loadMoreOrders = () => {
+    if (nextCursor === null || loadingMore) return;
+    setLoadingMore(true);
+    fetchOrders({ append: true });
+  };
+
+  useEffect(() => {
+    const query = buildOrdersQuery(filters, activeTab);
+    const timer = setTimeout(() => {
+      ordersQueryRef.current = query;
+      loadedCountRef.current = ORDERS_PAGE_SIZE;
+      setNextCursor(null);
+      fetchOrders();
+    }, 300);
+    return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, activeTab]);
+
+  useEffect(() => {
+    api.get('/orders/filter-options')
+      .then(({ data }) => {
+        setSellers(Array.isArray(data.sellers) ? data.sellers : []);
+        setUsedPaymentMethods(Array.isArray(data.payment_methods) ? data.payment_methods : []);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!activeUserId || appendRecoveryStartedUsersRef.current.has(activeUserId)) return;
@@ -521,26 +603,8 @@ export default function OrdersPage() {
     // Filter unpaid orders using resolved payment status since bills are generated at checkout.
     if (activeTab === 'unpaid' && !['unpaid', 'partial'].includes(paymentStatusOf(order) || '')) return false;
 
-    // Search by order number
-    if (filters.search && !order.order_number.toLowerCase().includes(filters.search.toLowerCase())) {
-      return false;
-    }
-    // Filter by table
-    if (filters.table && String(order.table_id) !== filters.table) {
-      return false;
-    }
-    // Filter by type
-    if (filters.type && order.type !== filters.type) {
-      return false;
-    }
-    // Filter by status
+    // Search, table, type, dates, seller and payment filters run on the server.
     if (filters.status === 'active' && !isOrderActive(order)) {
-      return false;
-    }
-    if (filters.status === 'completed' && order.status !== 'completed') {
-      return false;
-    }
-    if (filters.status === 'cancelled' && order.status !== 'cancelled') {
       return false;
     }
     return true;
@@ -953,7 +1017,7 @@ export default function OrdersPage() {
           <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder={isCounter ? tOrders('salesSearch') : tOrders('search')}
+            placeholder={isCounter ? tOrders('salesSearchAdvanced') : tOrders('search')}
             value={filters.search}
             onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
             className="w-full ps-9 pe-3 py-2 border border-border bg-card rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
@@ -998,6 +1062,74 @@ export default function OrdersPage() {
           <option value="completed">{tOrders('completed')}</option>
           <option value="cancelled">{tOrders('cancelled')}</option>
         </select>
+
+        <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          {tOrders('dateFrom')}
+          <input
+            type="date"
+            value={filters.dateFrom}
+            max={filters.dateTo || undefined}
+            onChange={(e) => setFilters(prev => ({ ...prev, dateFrom: e.target.value }))}
+            className={FILTER_CONTROL_CLASS}
+          />
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          {tOrders('dateTo')}
+          <input
+            type="date"
+            value={filters.dateTo}
+            min={filters.dateFrom || undefined}
+            onChange={(e) => setFilters(prev => ({ ...prev, dateTo: e.target.value }))}
+            className={FILTER_CONTROL_CLASS}
+          />
+        </label>
+
+        {sellers.length > 1 && (
+          <select
+            value={filters.seller}
+            onChange={(e) => setFilters(prev => ({ ...prev, seller: e.target.value }))}
+            className={FILTER_CONTROL_CLASS}
+          >
+            <option value="">{tOrders('allSellers')}</option>
+            {sellers.map((seller) => (
+              <option key={seller.id} value={seller.id}>{seller.name}</option>
+            ))}
+          </select>
+        )}
+
+        {paymentMethodOptions.length > 1 && (
+          <select
+            value={filters.paymentMethod}
+            onChange={(e) => setFilters(prev => ({ ...prev, paymentMethod: e.target.value }))}
+            className={FILTER_CONTROL_CLASS}
+          >
+            <option value="">{tOrders('allPaymentMethods')}</option>
+            {paymentMethodOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        )}
+
+        {activeTab !== 'unpaid' && (
+          <select
+            value={filters.paymentStatus}
+            onChange={(e) => setFilters(prev => ({ ...prev, paymentStatus: e.target.value }))}
+            className={FILTER_CONTROL_CLASS}
+          >
+            <option value="">{tOrders('allPaymentStatuses')}</option>
+            <option value="paid">{tOrders('paid')}</option>
+            <option value="unpaid">{tOrders('unpaidBadge')}</option>
+            <option value="partial">{tOrders('partiallyPaid')}</option>
+            <option value="partially_refunded">{tOrders('partiallyRefunded')}</option>
+            <option value="refunded">{tOrders('refundedBadge')}</option>
+          </select>
+        )}
+
+        {hasActiveFilters && (
+          <Button variant="outline" onClick={() => setFilters(EMPTY_FILTERS)}>
+            <X size={16} className="me-1" /> {tOrders('clearFilters')}
+          </Button>
+        )}
       </div>
 
       {/* Orders List */}
@@ -1451,6 +1583,14 @@ export default function OrdersPage() {
               </div>
             );
           })}
+          {nextCursor !== null && (
+            <div className="col-span-full flex justify-center py-2">
+              <Button variant="outline" onClick={loadMoreOrders} disabled={loadingMore}>
+                {loadingMore && <Loader2 size={16} className="me-1 animate-spin" />}
+                {tOrders('loadMore')}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

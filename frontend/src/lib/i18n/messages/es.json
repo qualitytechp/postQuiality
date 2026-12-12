@@ -558,6 +558,14 @@
     "salesAll": "Todas",
     "salesOnCredit": "Fiadas",
     "salesSearch": "Buscar por número de venta…",
+    "salesSearchAdvanced": "Buscar por número de venta, cliente o producto…",
+    "dateFrom": "Desde",
+    "dateTo": "Hasta",
+    "allSellers": "Todos los vendedores",
+    "allPaymentMethods": "Todos los métodos de pago",
+    "allPaymentStatuses": "Todos los estados de pago",
+    "clearFilters": "Limpiar filtros",
+    "loadMore": "Cargar más",
     "salesEmpty": "No hay ventas"
   },
   "pos": {
@@ -905,7 +913,7 @@
       "wrapHint": "Si la siguiente línea se corta, elija un valor de columnas menor.",
       "success": "¡Si puede leer esto, su impresora funciona!"
     },
-    "cashier": "Usuario",
+    "cashier": "Vendedor",
     "customerDocument": "CC/NIT",
     "itemCount": "Artículos",
     "cashTendered": "Recibido",
@@ -2128,7 +2136,8 @@
       "customersEdit": "Editar clientes",
       "customerMaintenance": "Reparar teléfonos de clientes",
       "customerCleanup": "Limpiar registros de clientes",
-      "catalogManagement": "Gestionar productos, categorías y extras",
+      "productsManage": "Crear, editar y eliminar productos",
+      "catalogManagement": "Gestionar categorías y extras",
       "menuImportExport": "Importar y exportar datos del menú",
       "tablesManage": "Gestionar mesas",
       "tablesMoveOrders": "Mover pedidos entre mesas",

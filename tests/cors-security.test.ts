@@ -1,4 +1,4 @@
-import { isAllowedPrivateIp, rateLimit, staticRouteRateLimit } from '../main/middleware/security';
+import { corsOptions, isAllowedPrivateIp, rateLimit, staticRouteRateLimit } from '../main/middleware/security';
 import express from 'express';
 import request from 'supertest';
 
@@ -223,6 +223,44 @@ async function run() {
   for (let i = 0; i < 5; i++) {
     staticRes = await request(staticPrivateApp).get('/page').set('x-test-ip', '192.168.1.100');
     assert(staticRes.status === 200, `static: private IP request ${i + 1} bypasses rate limiting`);
+  }
+
+  // Opt-in tunnel origins (FLO_ALLOWED_ORIGINS)
+  console.log('Testing opt-in tunnel origins...');
+  const originAllowed = (origin: string) => new Promise<boolean>((resolve) => {
+    corsOptions.origin(origin, (err, allow) => resolve(!err && allow === true));
+  });
+  const previousOrigins = process.env.FLO_ALLOWED_ORIGINS;
+  try {
+    delete process.env.FLO_ALLOWED_ORIGINS;
+    assert(await originAllowed('https://shop.ngrok-free.dev') === false, 'public origin rejected by default');
+    assert(await originAllowed('http://localhost:3000') === true, 'localhost origin still allowed');
+
+    process.env.FLO_ALLOWED_ORIGINS = 'https://shop.ngrok-free.dev/, not a url';
+    assert(await originAllowed('https://shop.ngrok-free.dev') === true, 'configured tunnel origin allowed');
+    assert(await originAllowed('http://shop.ngrok-free.dev') === false, 'scheme must match exactly');
+    assert(await originAllowed('https://evil.ngrok-free.dev') === false, 'other subdomains rejected');
+    assert(await originAllowed('https://shop.ngrok-free.dev.evil.com') === false, 'suffix spoof rejected');
+
+    // Tunnel clients arrive on loopback: each forwarded client gets its own budget.
+    const tunnelApp = createRateLimitedApp(2, '127.0.0.1', { bypassPrivateIp: false });
+    for (let i = 0; i < 2; i++) {
+      res = await request(tunnelApp).get('/test').set('x-forwarded-for', '203.0.113.9');
+      assert(res.status === 200, `tunnel client request ${i + 1} OK`);
+    }
+    res = await request(tunnelApp).get('/test').set('x-forwarded-for', '203.0.113.9');
+    assert(res.status === 429, 'tunnel client throttled on its own budget');
+    res = await request(tunnelApp).get('/test').set('x-forwarded-for', '1.1.1.1, 203.0.113.10');
+    assert(res.status === 200, 'another tunnel client keeps its budget (spoofed first hop ignored)');
+    res = await request(tunnelApp).get('/test');
+    assert(res.status === 200, 'local loopback client is not locked out by tunnel clients');
+
+    const forwardedPublic = createRateLimitedApp(5, '127.0.0.1');
+    res = await request(forwardedPublic).get('/test').set('x-forwarded-for', '203.0.113.11');
+    assert(res.status === 200, 'tunnel client does not inherit the loopback bypass budget');
+  } finally {
+    if (previousOrigins === undefined) delete process.env.FLO_ALLOWED_ORIGINS;
+    else process.env.FLO_ALLOWED_ORIGINS = previousOrigins;
   }
 
   console.log('✅ All CORS IP Validation & Rate Limiter tests passed!');

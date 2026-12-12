@@ -147,6 +147,7 @@ const SUITES = [
   'test:receivables',
   'test:cartera',
   'test:issue-258-bill-pagination',
+  'test:sales-filters',
   'test:issue-265-morocco-profile',
   'test:issue-266-currency-symbol-print',
   'test:tables-string-ids',

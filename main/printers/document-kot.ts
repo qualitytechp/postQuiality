@@ -132,7 +132,7 @@ function formatTableLabel(label: SemanticLabel, tableName: string): string {
 
 // Use localized header metadata if supported; fallback to ASCII labels.
 const UNSUPPORTED_METADATA_PLACEHOLDER = '[UNSUPPORTED]';
-function thermalSafeText(value: string, fallback: string, language: string, arabicShaping: boolean, capabilities?: ThermalPrinterCapabilities): string {
+function thermalSafeText(value: string, fallback: string, _language: string, arabicShaping: boolean, capabilities?: ThermalPrinterCapabilities): string {
   const merged = mergeThermalCapabilities(capabilities ?? GENERIC_THERMAL_CAPABILITIES, arabicShaping);
   if (merged.raster.enabled === true && !isThermalTextRepresentable(value, merged)) return value;
   return thermalTextFallback(value, fallback, merged);

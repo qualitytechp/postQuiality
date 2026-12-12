@@ -85,12 +85,19 @@ function run(): void {
   assert.deepEqual(generic.capabilities.encoding.codePages, ['ascii']);
   assert.equal(generic.capabilities.warnings.financialText, 'refuse');
   assert.equal(normalizeThermalText('Küche', generic.capabilities), 'Kueche');
-  assert.equal(isThermalTextRepresentable('Burrito de Camarón 1 $550', generic.capabilities), false);
+  assert.equal(normalizeThermalText('Burrito de Camarón con Piña Nº 1', generic.capabilities), 'Burrito de Camaron con Pina No 1');
+  assert.equal(isThermalTextRepresentable('Burrito de Camarón 1 $550', generic.capabilities), true);
   const genericCamaronWarnings: any[] = [];
   const genericCamaronBytes = buildEscPos(['Burrito de Camarón 1 $550'], false, { capabilities: generic.capabilities, financialLineRanges: [{ lineIndex: 0, lineCount: 1 }] }, genericCamaronWarnings);
-  assert.equal(genericCamaronWarnings.length, 1);
-  assert.equal(genericCamaronWarnings[0].kind, 'financial');
-  assert.equal(genericCamaronBytes.length, 0);
+  assert.equal(genericCamaronWarnings.length, 0);
+  assert.ok(genericCamaronBytes.includes(Buffer.from('Burrito de Camaron 1 $550')));
+
+  assert.equal(isThermalTextRepresentable('Борщ 1 $550', generic.capabilities), false);
+  const genericCyrillicWarnings: any[] = [];
+  const genericCyrillicBytes = buildEscPos(['Борщ 1 $550'], false, { capabilities: generic.capabilities, financialLineRanges: [{ lineIndex: 0, lineCount: 1 }] }, genericCyrillicWarnings);
+  assert.equal(genericCyrillicWarnings.length, 1);
+  assert.equal(genericCyrillicWarnings[0].kind, 'financial');
+  assert.equal(genericCyrillicBytes.length, 0);
 
   const epson = resolvePrinterProfile({ profile_id: 'epson-tm-series' });
   const xprinter = resolvePrinterProfile({ profile_id: 'xprinter-xp-v320m-v330m' });

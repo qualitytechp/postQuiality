@@ -35,6 +35,8 @@ This index classifies documentation in `docs/` so contributors and AI agents kno
 | [title-bar-phase1.md](title-bar-phase1.md) | Native-controls title-bar implementation note for the main POS Electron window, including Phase 2 Linux verification and HTML fallback controls (#457). | CURRENT |
 | [title-bar-platform-matrix.md](title-bar-platform-matrix.md) | Cross-platform verification matrix for the custom title bar, runner/local evidence, and findings (#457/#462). | CURRENT |
 | [roles-and-permissions.md](roles-and-permissions.md) | Fixed staff roles, the read-only in-app permission matrix, and its code source of truth. | CURRENT |
+| [comandos.md](comandos.md) | Referencia rápida de comandos de desarrollo, compilación y pruebas (español). | CURRENT |
+| [instalador-windows.md](instalador-windows.md) | Cómo generar el instalador `.exe` de Windows y llevarlo a otro equipo (español). | CURRENT |
 
 ### Active design & forward-looking plans
 

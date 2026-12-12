@@ -694,7 +694,7 @@ function comboAvailabilityBatch(
 }
 
 /** The components a combo is made of. */
-router.get('/:id/components', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.get('/:id/components', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const product = db.prepare('SELECT id FROM products WHERE id = ? AND deleted_at IS NULL').get(req.params.id);
@@ -715,7 +715,7 @@ router.get('/:id/components', requireRole(...ROLE_ACCESS.ownerManager), (req: Re
  * Replaces what a combo is made of. An empty list turns it back into an
  * ordinary product.
  */
-router.put('/:id/components', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.put('/:id/components', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Request, res: Response) => {
   try {
     const db = getDatabase();
     withTxn(() => setComponents(db, String(req.params.id), Array.isArray(req.body?.components) ? req.body.components : []));
@@ -733,7 +733,7 @@ router.put('/:id/components', requireRole(...ROLE_ACCESS.ownerManager), (req: Re
 });
 
 // Fetches external https image URL and returns Base64 data URI.
-router.post('/fetch-url', requireRole(...ROLE_ACCESS.ownerManager), asyncHandler(async (req: Request, res: Response) => {
+router.post('/fetch-url', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyncHandler(async (req: Request, res: Response) => {
   try {
     const { url } = req.body;
 
@@ -860,7 +860,7 @@ router.post('/fetch-url', requireRole(...ROLE_ACCESS.ownerManager), asyncHandler
   }
 }));
 
-router.post('/', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.post('/', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Request, res: Response) => {
   try {
     const {
       category_id, name, sku, barcode, description, price, cost_price,
@@ -959,7 +959,7 @@ router.post('/', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: R
   }
 });
 
-router.put('/:id', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.put('/:id', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const product = db.prepare('SELECT * FROM products WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as {
@@ -1132,7 +1132,7 @@ router.put('/:id', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res:
   }
 });
 
-router.delete('/:id', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.delete('/:id', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const product = db.prepare('SELECT * FROM products WHERE id = ? AND deleted_at IS NULL').get(req.params.id);

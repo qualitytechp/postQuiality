@@ -34,8 +34,10 @@ import {
   pushWrapped,
   resolveCurrencyPrefix,
   rightAlign,
+  normalizeThermalText,
   truncate,
   truncateShapedLine,
+  wrapText,
 } from '../../main/printers/thermal';
 import { printLabel } from '../../main/print/print-labels.generated';
 
@@ -54,6 +56,25 @@ function withExtendedAddonAmounts(order: any): any {
       })),
     })) : order?.items,
   };
+}
+
+function unitPriceItemHeader(lang: string, cols: number): string {
+  const item = normalizeThermalText(printLabel(lang, 'receipt.item'));
+  return item + rightAlign(normalizeThermalText(printLabel(lang, 'receipt.amount')), cols - item.length);
+}
+
+function unitPriceItemLines(item: any, cols: number, money: (value: number) => string): string[] {
+  const detail = `  ${item.quantity} x ${money(Number(item?.unit_price ?? item?.price ?? 0) || 0).trim()}`;
+  const amount = money(Number(item.total) || 0).trim();
+  const nameLines = wrapText(normalizeThermalText(String(item.product_name)), cols);
+  if (detail.length + 1 + amount.length <= cols) return [...nameLines, detail + rightAlign(amount, cols - detail.length)];
+  return [...nameLines, detail.slice(0, cols), rightAlign(amount, cols)];
+}
+
+function storeNameLine(name: string, cols: number, arabicShaping: boolean): string {
+  return name.length <= Math.floor(cols / 2)
+    ? '{STORE_NAME}{CENTER}{BOLD}{DOUBLE_HEIGHT}{DOUBLE_WIDTH}' + truncateShapedLine(name, Math.floor(cols / 2), arabicShaping) + '{/DOUBLE_WIDTH}{/DOUBLE_HEIGHT}{/BOLD}{/CENTER}'
+    : '{STORE_NAME}{CENTER}{BOLD}{DOUBLE_HEIGHT}' + truncateShapedLine(name, cols, arabicShaping) + '{/DOUBLE_HEIGHT}{/BOLD}{/CENTER}';
 }
 
 function itemHeaderLegacy(lang: string, nameLen: number, amtLen: number): string {
@@ -101,7 +122,7 @@ export function formatClassicReceiptLegacy(order: any, bill: any, biz: any, cols
 
   // Header: store name (Font A, big + bold), then customer name (Font B) and
   // mobile number, each only if the bill actually has that data.
-  if (biz.show_name !== false && biz.name) lines.push('{STORE_NAME}{CENTER}{BOLD}{DOUBLE_HEIGHT}{DOUBLE_WIDTH}' + truncateShapedLine(String(biz.name), Math.floor(cols / 2), arabicShaping) + '{/DOUBLE_WIDTH}{/DOUBLE_HEIGHT}{/BOLD}{/CENTER}');
+  if (biz.show_name !== false && biz.name) lines.push(storeNameLine(String(biz.name), cols, arabicShaping));
   if (biz.show_customer_name !== false && biz.customer_name) lines.push('{CENTER}{FONT_B}' + truncateShapedLine(String(biz.customer_name), cols, arabicShaping) + '{/FONT_B}{/CENTER}');
   if (biz.show_customer_phone !== false && biz.customer_phone) lines.push('{CENTER}' + biz.customer_phone + '{/CENTER}');
 
@@ -111,12 +132,12 @@ export function formatClassicReceiptLegacy(order: any, bill: any, biz: any, cols
   if (biz.show_table_number !== false && order.table?.name) lines.push('{CENTER}' + truncateShapedLine(formatTableLabel(order.table.name, lang), cols, arabicShaping) + '{/CENTER}');
   lines.push(dash);
 
-  lines.push(itemHeaderLegacy(lang, itemNameLen, amtLen));
+  lines.push(unitPriceItemHeader(lang, cols));
   lines.push(dash);
 
   if (order.items) {
     for (const item of order.items) {
-      lines.push(...itemRows(item, itemNameLen, amtLen, cols, prefix, locale, trimDecimals));
+      lines.push(...unitPriceItemLines(item, cols, (value) => formatCurrency(value, prefix, locale, trimDecimals)));
 
       const addons = parseAddons(item.addons);
       for (const addon of addons) {

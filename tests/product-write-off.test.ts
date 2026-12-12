@@ -247,6 +247,21 @@ async function main() {
     // short would otherwise be read as a product id and 404 as "not found".
     assert(Array.isArray(history.data.items), '/write-offs resolved as its own route, not as GET /:id with id="write-offs"');
 
+    console.log('\n6b. Cashier manages products but not inventory losses');
+    const cashierCreate = await call(baseUrl, 'POST', '/api/products', cashierAuth, { category_id: 'cat-wo', name: 'Panela', price: 3500 });
+    assertEqual(cashierCreate.status, 201, 'cashier can create a product');
+    const cashierProductId = cashierCreate.data.product?.id ?? cashierCreate.data.id;
+    assert(!!cashierProductId, 'the created product returns its id');
+
+    const cashierEdit = await call(baseUrl, 'PUT', `/api/products/${cashierProductId}`, cashierAuth, { name: 'Panela redonda', price: 3800 });
+    assertEqual(cashierEdit.status, 200, 'cashier can edit a product');
+
+    const cashierDelete = await call(baseUrl, 'DELETE', `/api/products/${cashierProductId}`, cashierAuth);
+    assertEqual(cashierDelete.status, 200, 'cashier can delete a product');
+
+    const cashierStillNoWriteOff = await call(baseUrl, 'POST', '/api/products/p-http/write-off', cashierAuth, { quantity: 1, cause: 'damaged' });
+    assertEqual(cashierStillNoWriteOff.status, 403, 'product management does not grant write-offs to the cashier');
+
     server.close();
     server = null;
 

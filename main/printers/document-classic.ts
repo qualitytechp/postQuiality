@@ -26,8 +26,10 @@ import {
   maskPhoneOnReceipt,
   pushCenteredWrapped,
   resolveCurrencyPrefix,
+  rightAlign,
   truncate,
   truncateShapedLine,
+  wrapText,
 } from './thermal';
 import {
   buildBillDocument,
@@ -226,7 +228,22 @@ function capitalize(text: string): string {
 }
 
 /** Column header row, composed from the document's own header labels. */
-function classicItemHeader(block: ItemTableBlock, nameLen: number, amtLen: number, language: string, capabilities?: ThermalPrinterCapabilities): string {
+/** Counter layout: full product name, then "qty x unit price" with the line total on the right. */
+function classicUnitPriceItemLines(name: string, quantity: number, unitPrice: number, total: number, cols: number, money: (value: number) => string, capabilities?: ThermalPrinterCapabilities): string[] {
+  const nameLines = wrapText(normalizeThermalText(name, capabilities), cols);
+  const detail = `  ${quantity} x ${money(unitPrice).trim()}`;
+  const amount = money(total).trim();
+  if (detail.length + 1 + amount.length <= cols) return [...nameLines, detail + rightAlign(amount, cols - detail.length)];
+  return [...nameLines, detail.slice(0, cols), rightAlign(amount, cols)];
+}
+
+function classicUnitPriceHeader(block: ItemTableBlock, cols: number, capabilities?: ThermalPrinterCapabilities): string {
+  const item = normalizeThermalText(labelOf(block.header.item), capabilities);
+  const amount = normalizeThermalText(labelOf(block.header.amount), capabilities);
+  return item + rightAlign(amount, cols - item.length);
+}
+
+function classicItemHeader(block: ItemTableBlock, nameLen: number, amtLen: number, _language: string, capabilities?: ThermalPrinterCapabilities): string {
   const qtyW = 4;
   const itemLabel = normalizeThermalText(labelOf(block.header.item), capabilities);
   const qtyLabel = normalizeThermalText(labelOf(block.header.quantity), capabilities);
@@ -327,7 +344,10 @@ export function renderBillDocumentToClassicLines(
       case 'business-header': {
         const segment = segmentOf('business-header');
         if (block.name) {
-          segment.main.push('{STORE_NAME}{CENTER}{BOLD}{DOUBLE_HEIGHT}{DOUBLE_WIDTH}' + truncateShapedLine(block.name.text, Math.floor(cols / 2), options.arabicShaping, options.language, options.capabilities) + '{/DOUBLE_WIDTH}{/DOUBLE_HEIGHT}{/BOLD}{/CENTER}');
+          const fitsDoubleWidth = block.name.text.length <= Math.floor(cols / 2);
+          segment.main.push(fitsDoubleWidth
+            ? '{STORE_NAME}{CENTER}{BOLD}{DOUBLE_HEIGHT}{DOUBLE_WIDTH}' + truncateShapedLine(block.name.text, Math.floor(cols / 2), options.arabicShaping, options.language, options.capabilities) + '{/DOUBLE_WIDTH}{/DOUBLE_HEIGHT}{/BOLD}{/CENTER}'
+            : '{STORE_NAME}{CENTER}{BOLD}{DOUBLE_HEIGHT}' + truncateShapedLine(block.name.text, cols, options.arabicShaping, options.language, options.capabilities) + '{/DOUBLE_HEIGHT}{/BOLD}{/CENTER}');
           segment.sourceLines.main.push(block.name.text);
           segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
         }
@@ -434,15 +454,23 @@ export function renderBillDocumentToClassicLines(
           fractionDigits,
         );
         const nameLen = itemNameWidth(cols, amtLen);
-        segment.main.push(classicItemHeader(block, nameLen, amtLen, options.language, options.capabilities));
-        segment.sourceLines.main.push([labelOf(block.header.item), labelOf(block.header.quantity), labelOf(block.header.amount)].join(' '));
+        const withUnitPrice = block.rows.length > 0 && block.rows.every((row) => row.unitPrice !== undefined);
+        const money = (value: number): string => formatCurrency(value, prefix, options.locale, trimDecimals, fractionDigits);
+        segment.main.push(withUnitPrice
+          ? classicUnitPriceHeader(block, cols, options.capabilities)
+          : classicItemHeader(block, nameLen, amtLen, options.language, options.capabilities));
+        segment.sourceLines.main.push(withUnitPrice
+          ? [labelOf(block.header.item), labelOf(block.header.amount)].join(' ')
+          : [labelOf(block.header.item), labelOf(block.header.quantity), labelOf(block.header.amount)].join(' '));
         segment.sourceControlLines.main.push(segment.main.at(-1) ?? '');
         segment.main.push(dash);
         segment.sourceLines.main.push(dash);
         segment.sourceControlLines.main.push(dash);
         for (const [rowIndex, row] of block.rows.entries()) {
           const start = segment.main.length;
-          const rowLines = itemRows(
+          const rowLines = withUnitPrice
+            ? classicUnitPriceItemLines(row.name.text, row.quantity, row.unitPrice as number, row.amount, cols, money, options.capabilities)
+            : itemRows(
             { product_name: row.name.text, quantity: row.quantity, total: row.amount },
             nameLen,
             amtLen,
@@ -457,17 +485,30 @@ export function renderBillDocumentToClassicLines(
           segment.financialRanges.main.push({ start, count: rowLines.length });
           segment.main.push(...rowLines);
           const amount = formatCurrency(row.amount, prefix, options.locale, trimDecimals, fractionDigits);
-          const sourceLines = [`${row.name.text} ${row.quantity} ${amount}`];
-          const sourceControlLines = [rowLines[0] ?? ''];
-          const sourceLayouts: Array<RasterTextLayout | undefined> = [{
-            kind: 'financial-item',
-            columns: [
-              { text: row.name.text, align: 'left' },
-              { text: String(row.quantity), align: 'left' },
-              { text: amount.trimStart(), align: 'right' },
-            ],
-          }];
-          const financialSourceLines = [true];
+          const unitDetail = withUnitPrice ? `  ${row.quantity} x ${money(row.unitPrice as number).trim()}` : '';
+          const sourceLines = withUnitPrice
+            ? [row.name.text, `${unitDetail} ${amount.trim()}`]
+            : [`${row.name.text} ${row.quantity} ${amount}`];
+          const sourceControlLines = withUnitPrice
+            ? [rowLines[0] ?? '', rowLines.at(-1) ?? '']
+            : [rowLines[0] ?? ''];
+          const sourceLayouts: Array<RasterTextLayout | undefined> = withUnitPrice
+            ? [undefined, {
+              kind: 'financial-summary',
+              columns: [
+                { text: unitDetail, align: 'left' },
+                { text: amount.trimStart(), align: 'right' },
+              ],
+            }]
+            : [{
+              kind: 'financial-item',
+              columns: [
+                { text: row.name.text, align: 'left' },
+                { text: String(row.quantity), align: 'left' },
+                { text: amount.trimStart(), align: 'right' },
+              ],
+            }];
+          const financialSourceLines = withUnitPrice ? [false, true] : [true];
           for (const addon of row.addons) {
             const addonStart = segment.main.length;
             const addonLines = addonRows({ name: addon.name.text, price: addon.price, quantity: addon.quantity }, nameLen, amtLen, cols, prefix, options.locale, trimDecimals, options.language, fractionDigits, options.capabilities);

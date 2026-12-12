@@ -221,6 +221,7 @@ export default function ProductsPage() {
     new Intl.NumberFormat(percentLocale, { maximumFractionDigits: 1 }).format(value) + ' %';
   const { isRestaurant } = useBusinessFeatures();
   const isOwnerOrManager = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManager);
+  const canManageProducts = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManagerCashier);
   const minorFactor = getCurrencyMinorUnitFactor(currentTenant?.currency || 'INR');
 
   // ── Inventory write-off (expired / damaged / shrinkage) ──────────────────
@@ -808,12 +809,16 @@ export default function ProductsPage() {
                 <History size={16} className="me-1" /> {t('writeOffHistory')}
               </Button>
             )}
-            <Button variant="outline" onClick={() => openCsvModal('products')}>
-              <FileSpreadsheet size={16} className="me-1" /> CSV
-            </Button>
-            <Button onClick={openCreate}>
-              <Plus size={16} className="me-1" /> {t('addProduct')}
-            </Button>
+            {isOwnerOrManager && (
+              <Button variant="outline" onClick={() => openCsvModal('products')}>
+                <FileSpreadsheet size={16} className="me-1" /> CSV
+              </Button>
+            )}
+            {canManageProducts && (
+              <Button onClick={openCreate}>
+                <Plus size={16} className="me-1" /> {t('addProduct')}
+              </Button>
+            )}
             </div>
           </div>
 
@@ -972,13 +977,13 @@ export default function ProductsPage() {
                 )}
                 <td className="p-4 text-end">
                   <div className="flex gap-2 justify-end">
-                    {isOwnerOrManager && (
+                    {isOwnerOrManager && !!product.track_inventory && (
+                      <button onClick={() => openWriteOff(product)} className="p-1.5 text-gray-400 hover:text-amber-600" title={t('writeOff')}>
+                        <PackageMinus size={16} />
+                      </button>
+                    )}
+                    {canManageProducts && (
                       <>
-                        {!!product.track_inventory && (
-                          <button onClick={() => openWriteOff(product)} className="p-1.5 text-gray-400 hover:text-amber-600" title={t('writeOff')}>
-                            <PackageMinus size={16} />
-                          </button>
-                        )}
                         <button onClick={() => openEdit(product)} className="p-1.5 text-gray-400 hover:text-brand">
                           <Pencil size={16} />
                         </button>
@@ -1370,6 +1375,7 @@ export default function ProductsPage() {
 
       {activeTab === 'categories' && (
         <>
+          {isOwnerOrManager && (
           <div className="flex justify-end gap-2 mb-4">
             <Button variant="outline" onClick={() => openCsvModal('categories')}>
               <FileSpreadsheet size={16} className="me-1" /> CSV
@@ -1378,6 +1384,7 @@ export default function ProductsPage() {
               <Plus size={16} className="me-1" /> {t('addCategory')}
             </Button>
           </div>
+          )}
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             <table className="w-full">
               <thead className="bg-muted">
@@ -1460,6 +1467,7 @@ export default function ProductsPage() {
 
       {activeTab === 'addons' && isRestaurant && (
         <>
+          {isOwnerOrManager && (
           <div className="flex justify-end gap-2 mb-4">
             <Button variant="outline" onClick={() => openCsvModal('addons')}>
               <FileSpreadsheet size={16} className="me-1" /> CSV
@@ -1468,6 +1476,7 @@ export default function ProductsPage() {
               <Plus size={16} className="me-1" /> {t('addAddonGroup')}
             </Button>
           </div>
+          )}
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             <table className="w-full">
               <thead className="bg-muted">

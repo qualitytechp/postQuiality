@@ -96,7 +96,16 @@ export function normalizeThermalText(text: string, capabilities: ThermalPrinterC
     );
     if (hasNativeCodePage) return text;
   }
-  return text.replace(/[À-ÿ]/g, (character) => LATIN_ASCII_MAP[character] ?? character);
+  return text
+    .replace(/[  ]/g, ' ')
+    .replace(/[ºª]/g, (character) => (character === 'º' ? 'o' : 'a'))
+    .replace(/[À-ÿ]/g, (character) => LATIN_ASCII_MAP[character] ?? stripLatinDiacritics(character));
+}
+
+// ASCII-only printers would otherwise drop the whole line over one accented letter.
+function stripLatinDiacritics(character: string): string {
+  const base = character.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return /^[\x00-\x7F]+$/.test(base) ? base : character;
 }
 
 export function hasArabicScript(text: string): boolean {

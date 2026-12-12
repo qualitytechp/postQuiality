@@ -6,7 +6,7 @@ import { ROLE_ACCESS } from '../../shared/role-permissions';
 
 const router = Router();
 
-router.get('/', (req: Request, res: Response) => {
+router.get('/', (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const stations = db.prepare('SELECT * FROM kitchen_stations WHERE is_active = 1 ORDER BY sort_order, name').all();

@@ -3,7 +3,7 @@ import { BRAND, RECEIPT_BRANDING_NAME as SHARED_RECEIPT_BRANDING_NAME } from '..
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { exec, execFile } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { getDatabase, getSettingValue, parseDbTimestamp } from '../db';
 import { PrinterCutMode, resolvePrinterProfile, matchSupportedPrinterProfile, getPrinterCapabilities, SupportedPrinterProfile } from './profiles';
@@ -246,6 +246,7 @@ async function detectMacOSPrinters(signal?: AbortSignal): Promise<PrinterInfo[]>
       encoding: 'utf8',
       timeout: PRINTER_DETECTION_TIMEOUT_MS,
       signal,
+      env: { ...process.env, LC_ALL: 'C' },
       maxBuffer: 10 * 1024 * 1024,
     });
     const lines = lpStatOutput.split('\n');
@@ -352,6 +353,7 @@ async function getMacOSPrinterStatus(name: string, signal?: AbortSignal): Promis
       encoding: 'utf8',
       timeout: PRINTER_DETECTION_TIMEOUT_MS,
       signal,
+      env: { ...process.env, LC_ALL: 'C' },
       maxBuffer: 10 * 1024 * 1024,
     });
     const out = stdout.toLowerCase();
@@ -425,7 +427,7 @@ async function getMacOSPrinterDetails(name: string, signal?: AbortSignal): Promi
   return { make, model };
 }
 
-function extractEpsonModel(name: string, info: string): string {
+function extractEpsonModel(name: string, _info: string): string {
   const lower = name.toLowerCase();
   if (lower.includes('tm-m30')) return 'TM-m30';
   if (lower.includes('tm-t88')) return 'TM-T88';
@@ -586,6 +588,7 @@ async function getMakeModelFromLpstat(signal?: AbortSignal): Promise<Map<string,
       encoding: 'utf8',
       timeout: PRINTER_DETECTION_TIMEOUT_MS,
       signal,
+      env: { ...process.env, LC_ALL: 'C' },
       maxBuffer: 10 * 1024 * 1024,
     });
     let currentName = '';
@@ -644,6 +647,7 @@ async function detectLinuxPrinters(signal?: AbortSignal): Promise<PrinterInfo[]>
       encoding: 'utf8',
       timeout: PRINTER_DETECTION_TIMEOUT_MS,
       signal,
+      env: { ...process.env, LC_ALL: 'C' },
       maxBuffer: 10 * 1024 * 1024,
     });
     const lines = output.split('\n');
@@ -713,7 +717,7 @@ export async function initPrinter(): Promise<void> {
     } else {
       console.log('[Printer] No default printer configured');
     }
-  } catch (error) {
+  } catch {
     console.log('[Printer] Printer initialization skipped (database not ready)');
   }
 }
@@ -721,7 +725,6 @@ export async function initPrinter(): Promise<void> {
 export async function printReceipt(order: any, bill: any, business?: any, template: string = 'classic', useUnicode: boolean = false, isReprint: boolean = false, signal?: AbortSignal, arabicShapingOverride?: boolean, language?: string, additionalLanguage?: string): Promise<DispatchResult> {
   try {
     if (signal?.aborted) return { ok: false, detail: 'Print cancelled during shutdown' };
-    console.log('[Printer] printReceipt called, template:', template, 'useUnicode:', useUnicode, 'isReprint:', isReprint);
     const printer = getPrinterConfig();
     if (!printer) {
       console.log('[Printer] No printer configured');
@@ -754,8 +757,6 @@ export async function printReceipt(order: any, bill: any, business?: any, templa
       : pulseSetting === 'true' && shouldPulseForPayment(bill);
     const receiptData = shouldPulse ? appendCashDrawerPulse(data) : data;
     console.log('[Printer] Using printer:', printer.name, printer.connection_type, 'columns:', columns);
-    console.log('[Printer] Receipt data length:', receiptData.length, 'bytes');
-    console.log('[Printer] First 100 bytes:', Array.from(receiptData.slice(0, 100)).map(b => b.toString(16)).join(' '));
 
     const dispatch = await dispatchPrint(printer, receiptData, signal);
     return warnings.length > 0 ? { ...dispatch, warnings } : dispatch;
@@ -797,7 +798,6 @@ function shouldPulseForPayment(bill: any): boolean {
 export async function printKOT(order: any, items: any[], stationName: string, useUnicode: boolean = false, targetPrinter?: any, signal?: AbortSignal, arabicShapingOverride?: boolean, language?: string): Promise<DispatchResult> {
   try {
     if (signal?.aborted) return { ok: false, detail: 'Print cancelled during shutdown' };
-    console.log('[Printer] printKOT called, items count:', items?.length || 0, 'useUnicode:', useUnicode, 'station:', stationName);
     const printer = targetPrinter || getPrinterConfig();
     if (!printer) {
       console.log('[Printer] No printer configured');
@@ -865,7 +865,6 @@ export async function printKOT(order: any, items: any[], stationName: string, us
         warnings,
       };
     }
-    console.log('[Printer] KOT data length:', data.length, 'bytes');
     const dispatch = await dispatchPrint(printer, data, signal);
     return warnings.length > 0 ? { ...dispatch, warnings } : dispatch;
   } catch (error: any) {
@@ -1320,9 +1319,6 @@ async function rasterizeReceiptIfEnabled(
 }
 
 export function formatReceipt(order: any, bill: any, business?: any, template?: string, cols: number = 48, useUnicode: boolean = false, isReprint: boolean = false, cutMode: PrinterCutMode = 'full', warnings?: PrintWarning[], arabicShaping: boolean = false, language?: string, additionalLanguage?: string, capabilities?: ThermalPrinterCapabilities): Buffer {
-  console.log('[Printer] formatReceipt - template:', template);
-  console.log('[Printer] formatReceipt - order:', order?.order_number, 'bill:', bill?.bill_number);
-  console.log('[Printer] formatReceipt - items count:', order?.items?.length || 0, 'cols:', cols);
 
   const lang = normalizePrintLanguage(language);
   const biz = business || { name: 'Store', address: '', phone: '', taxRegistrationNumber: '' };
@@ -1775,7 +1771,7 @@ export function itemAmountWidth(
   return Math.min(width, Math.max(1, cols - 5));
 }
 
-export function itemRows(item: any, nameLen: number, amtLen: number, cols: number, prefix: string, locale: string = 'en-US', trimDecimals: boolean = false, language: string = 'en', fractionDigits: number = 2, capabilities?: ThermalPrinterCapabilities): string[] {
+export function itemRows(item: any, nameLen: number, _amtLen: number, cols: number, prefix: string, locale: string = 'en-US', trimDecimals: boolean = false, _language: string = 'en', fractionDigits: number = 2, capabilities?: ThermalPrinterCapabilities): string[] {
   const qtyW = 4;
   const productName = normalizeThermalText(item.product_name, capabilities);
   const amount = formatCurrency(item.total, prefix, locale, trimDecimals, fractionDigits);
@@ -1799,7 +1795,7 @@ export function itemRows(item: any, nameLen: number, amtLen: number, cols: numbe
   return result;
 }
 
-export function addonRows(addon: any, nameLen: number, amtLen: number, cols: number, prefix: string, locale: string = 'en-US', trimDecimals: boolean = false, language: string = 'en', fractionDigits: number = 2, capabilities?: ThermalPrinterCapabilities): string[] {
+export function addonRows(addon: any, nameLen: number, _amtLen: number, cols: number, prefix: string, locale: string = 'en-US', trimDecimals: boolean = false, _language: string = 'en', fractionDigits: number = 2, capabilities?: ThermalPrinterCapabilities): string[] {
   const addonName = normalizeThermalText(addon.name, capabilities);
   const quantity = typeof addon.quantity === 'number' && addon.quantity > 1 ? ` x${addon.quantity}` : '';
   const fullName = '  + ' + addonName + quantity;
@@ -2458,7 +2454,8 @@ export function buildEscPos(lines: string[], _useUnicode: boolean = false, optio
     }
     if (rasterRanges.some((range) => range.start < lineIndex && lineIndex < range.end)) continue;
     if (line.includes('{INIT}')) {
-      buf.push(0x1B, 0x40);
+      // ESC R 0: some clones default to a regional set that prints 0x24 ($) as ¥.
+      buf.push(0x1B, 0x40, 0x1B, 0x52, 0x00);
       resetAllStyles();
       if (!useLegacyUnicode && activeCodePage !== 'ascii') {
         buf.push(0x1B, 0x74, escPosCodePageId(activeCodePage));
@@ -2586,7 +2583,7 @@ export function escPosToText(data: Buffer | Uint8Array): string {
         flushLine();
         activeCodePage = THERMAL_CODE_PAGE_BY_ID[bytes[i + 2]] ?? 'utf8';
         i += 3;
-      } else if (command === 0x21 || command === 0x45 || command === 0x61) {
+      } else if (command === 0x21 || command === 0x45 || command === 0x52 || command === 0x61) {
         i += 3;
       } else if (command === 0x64) {
         flushLine();
@@ -2728,7 +2725,6 @@ export async function printViaNetwork(ip: string, port: number, data: Buffer, si
 }
 
 export async function printViaUSB(data: Buffer, printerName?: string, signal?: AbortSignal): Promise<DispatchResult> {
-  console.log('[Printer] printViaUSB called, platform:', process.platform, 'printer:', printerName);
 
   if (process.platform === 'darwin' || process.platform === 'linux') {
     return await printViaCups(data, printerName, signal);

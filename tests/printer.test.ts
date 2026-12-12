@@ -148,7 +148,7 @@ function visiblePreview(buf: Buffer, cols: number): string {
   let i = 0;
   while (i < buf.length) {
     const b = buf[i];
-    if (b === ESC && (buf[i + 1] === 0x21 || buf[i + 1] === 0x61 || buf[i + 1] === 0x45 || buf[i + 1] === 0x64 || buf[i + 1] === 0x40)) {
+    if (b === ESC && (buf[i + 1] === 0x21 || buf[i + 1] === 0x61 || buf[i + 1] === 0x45 || buf[i + 1] === 0x64 || buf[i + 1] === 0x40 || buf[i + 1] === 0x52)) {
       i += buf[i + 1] === 0x40 ? 2 : 3;
       continue;
     }
@@ -341,7 +341,7 @@ console.log('\n✅ Test 1b2: Arabic shaping capability gate');
 
     const mixedEnc = makeEnc();
     const mixedFeWarnings: any[] = [];
-    feWarnings.safePrinterText(mixedEnc, 'کافه Café', mixedFeWarnings, false, true);
+    feWarnings.safePrinterText(mixedEnc, 'کافه Кафе', mixedFeWarnings, false, true);
     assert('frontend safePrinterText still skips mixed-script line with shaping on', mixedEnc.out.length === 0 && mixedFeWarnings.length === 1);
 
     for (const [label, value] of [
@@ -448,11 +448,11 @@ console.log('\n✅ Test 1b2: Arabic shaping capability gate');
   const asciiUnshaped = buildEscPos([asciiControlLine], true, { arabicShaping: false });
   assert('ASCII output stays byte-identical with shaping enabled', asciiShaped.equals(asciiUnshaped) && bytesContain(asciiShaped, Array.from(Buffer.from(asciiControlLine))));
 
-  // Mixed-script lines (Persian + Latin é) are still skipped even with the flag,
+  // Mixed-script lines (Persian + Cyrillic) are still skipped even with the flag,
   // so the flag cannot be used to emit unshapeable mixed text.
   const mixedWarnings: Array<{ field: string; text: string; message: string }> = [];
-  const mixedBuf = buildEscPos(['{CENTER}کافه Café{/CENTER}'], true, { arabicShaping: true }, mixedWarnings);
-  assert('mixed Persian+Latin line is skipped even with flag', !mixedBuf.toString('utf8').includes('کافه') && !mixedBuf.toString('utf8').includes('Café'));
+  const mixedBuf = buildEscPos(['{CENTER}کافه Кафе{/CENTER}'], true, { arabicShaping: true }, mixedWarnings);
+  assert('mixed Persian+Latin line is skipped even with flag', !mixedBuf.toString('utf8').includes('کافه') && !mixedBuf.toString('utf8').includes('Кафе'));
   assert('mixed-script line still emits a warning', mixedWarnings.length === 1);
 
   const toastMessages: string[] = [];
@@ -598,8 +598,8 @@ console.log('\n✅ Test 1c: Unsupported financial receipt text refuses before tr
   }
 
   const accentedWarnings: any[] = [];
-  formatReceipt(
-    { ...fixtureOrder, items: [{ ...fixtureOrder.items[0], product_name: 'Café Crème' }] },
+  const accentedReceipt = formatReceipt(
+    { ...fixtureOrder, items: [{ ...fixtureOrder.items[0], product_name: 'Café Crème Piña' }] },
     fixtureBill,
     { ...fixtureBusiness, country: 'IN', currency_symbol: '₹', show_tax_breakdown: false },
     'classic',
@@ -611,7 +611,23 @@ console.log('\n✅ Test 1c: Unsupported financial receipt text refuses before tr
     false,
     'en',
   );
-  assert('backend accented item labels are treated as financial content', hasFinancialPrintWarning(accentedWarnings));
+  assert('backend accented Latin item names print without diacritics on ASCII printers', accentedWarnings.length === 0 && escPosToText(accentedReceipt).includes('Cafe Creme Pina'));
+
+  const untransliterableWarnings: any[] = [];
+  formatReceipt(
+    { ...fixtureOrder, items: [{ ...fixtureOrder.items[0], product_name: 'Борщ' }] },
+    fixtureBill,
+    { ...fixtureBusiness, country: 'IN', currency_symbol: '₹', show_tax_breakdown: false },
+    'classic',
+    48,
+    false,
+    false,
+    'full',
+    untransliterableWarnings,
+    false,
+    'en',
+  );
+  assert('backend unprintable item labels are treated as financial content', hasFinancialPrintWarning(untransliterableWarnings));
 
   const bhdWarnings: any[] = [];
   const bhdReceipt = formatReceipt(

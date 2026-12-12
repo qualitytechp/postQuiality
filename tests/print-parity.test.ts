@@ -720,8 +720,9 @@ function run(): void {
       );
       const totalLabel = printLabel(language, 'print.grandTotal');
       if (language === 'fr') {
-        warn(text.length === 0, `${label}: unsupported accented financial labels refuse before transport`);
-        warn(warnings.some((warning) => warning.kind === 'financial'), `${label}: refusal identifies the accented financial label`);
+        const asciiLabel = (concept: Parameters<typeof printLabel>[1]): string => printLabel(language, concept).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        warn(!warnings.some((warning) => warning.kind === 'financial'), `${label}: accented financial labels print without diacritics instead of refusing`);
+        warn(text.includes(asciiLabel('print.grandTotal')), `${label}: grand-total label printed in ASCII (${asciiLabel('print.grandTotal')})`);
         continue;
       }
       warn(text.includes(totalLabel), `${label}: grand-total label localized (${totalLabel})`);

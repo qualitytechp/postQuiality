@@ -334,7 +334,7 @@ export function buildTaxBillBytes(
 }
 
 // Helpers
-function padRowForLanguage(left: string, right: string, cols: number, language?: string, capabilities?: ThermalPrinterCapabilities): string {
+function padRowForLanguage(left: string, right: string, cols: number, _language?: string, capabilities?: ThermalPrinterCapabilities): string {
   const normalizedLeft = normalizeThermalText(left, capabilities);
   const normalizedRight = normalizeThermalText(right, capabilities);
   const safeRight = normalizedRight.length > cols ? normalizedRight.slice(-cols) : normalizedRight;
@@ -342,7 +342,7 @@ function padRowForLanguage(left: string, right: string, cols: number, language?:
   return normalizedLeft.slice(0, leftWidth) + (leftWidth > 0 ? ' ' : '') + safeRight;
 }
 
-function truncateForLanguage(str: string, max: number, language?: string, capabilities?: ThermalPrinterCapabilities): string {
+function truncateForLanguage(str: string, max: number, _language?: string, capabilities?: ThermalPrinterCapabilities): string {
   const normalized = normalizeThermalText(str, capabilities);
   return normalized.length > max ? normalized.slice(0, max - 1) + '…' : normalized;
 }

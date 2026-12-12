@@ -599,7 +599,7 @@ router.post('/tenants/select', (req: Request, res: Response) => {
       token_type: 'bearer',
       tenant,
     });
-  } catch (error: any) {
+  } catch {
     res.status(401).json({ error: 'Invalid token' });
   }
 });
@@ -1082,7 +1082,7 @@ router.post('/setup/initialize', (req: Request, res: Response) => {
 // ── POST /api/auth/setup/seed ───────────────────────────────────────────────────
 // Legacy endpoint retained to direct callers to /api/auth/setup/initialize.
 
-router.post('/setup/seed', (req: Request, res: Response) => {
+router.post('/setup/seed', (_req: Request, res: Response) => {
   res.status(410).json({ error: 'Use /api/auth/setup/initialize with setup_profile and owner details.' });
 });
 

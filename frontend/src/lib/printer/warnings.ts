@@ -116,7 +116,7 @@ export function safePrinterText<T extends { text(value: string): T }>(
   arabicShaping = false,
   centerCols?: number,
   maxCols?: number,
-  language?: string,
+  _language?: string,
   financial = false,
   useUnicode = true,
   capabilities?: ThermalPrinterCapabilities,

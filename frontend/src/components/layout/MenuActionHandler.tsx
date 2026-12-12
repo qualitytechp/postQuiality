@@ -98,8 +98,6 @@ export default function MenuActionHandler() {
     if (typeof window === 'undefined' || !window.electronAPI?.onMenuAction) return;
 
     const unsubscribe = window.electronAPI.onMenuAction((action: string) => {
-      console.log('[Menu] Action received:', action);
-
       switch (action) {
         case 'new-order':
           router.push('/pos');
@@ -138,7 +136,7 @@ export default function MenuActionHandler() {
           router.push('/settings?tab=data&action=master-pin');
           break;
         default:
-          console.log('[Menu] Unknown action:', action);
+          console.warn('[Menu] Unknown action:', action);
       }
     });
 

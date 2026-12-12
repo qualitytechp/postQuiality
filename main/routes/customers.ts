@@ -108,7 +108,7 @@ export function getWalletBalance(customerId: string | number | null): number {
 }
 
 // Cleanup endpoint: delete all customers with null IDs - must be before /:id
-router.delete('/admin/cleanup', customerWriteRateLimit, requireRole(...ROLE_ACCESS.owner), (req: Request, res: Response) => {
+router.delete('/admin/cleanup', customerWriteRateLimit, requireRole(...ROLE_ACCESS.owner), (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const result = db.prepare("DELETE FROM customers WHERE id IS NULL").run();
@@ -119,7 +119,7 @@ router.delete('/admin/cleanup', customerWriteRateLimit, requireRole(...ROLE_ACCE
   }
 });
 
-router.post('/admin/repair-phones', customerWriteRateLimit, requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.post('/admin/repair-phones', customerWriteRateLimit, requireRole(...ROLE_ACCESS.ownerManager), (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const tenantCountry = getSettingValue('country') || 'IN';
@@ -162,7 +162,7 @@ router.post('/admin/repair-phones', customerWriteRateLimit, requireRole(...ROLE_
   }
 });
 
-router.get('/alerts', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Request, res: Response) => {
+router.get('/alerts', customerReadRateLimit, requireRole(...ROLE_ACCESS.sales), (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const result = db.prepare(`

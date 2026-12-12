@@ -134,7 +134,8 @@ async function run(): Promise<void> {
     assert('prints billed-to name', counter.includes('Juan Perez'));
     assert('prints CC/NIT line', counter.includes(`${printLabel('es', 'print.customerDocument')}: 1038412492`));
     assert('prints cashier line', counter.includes(`${printLabel('es', 'print.cashier')}: Administrador`));
-    assert('prints item count', counter.includes(`${printLabel('es', 'print.itemCount')}: 1`));
+    const asciiItemCountLabel = printLabel('es', 'print.itemCount').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    assert('prints item count', counter.includes(`${asciiItemCountLabel}: 1`));
     assert('prints received and change', counter.includes(printLabel('es', 'print.cashTendered')) && counter.includes(printLabel('es', 'print.change')));
   }
 
@@ -166,7 +167,7 @@ async function run(): Promise<void> {
     assert('billed-to name replaces the saved customer', counter.includes('Juan &lt;b&gt;Pérez&lt;/b&gt;') && !counter.includes('Cliente Guardado'));
     assert('billed-to hides the saved customer phone', !counter.includes('3001234567'));
     assert('browser prints CC/NIT', counter.includes('CC/NIT') && counter.includes('1038412492'));
-    assert('browser prints cashier', counter.includes('Usuario') && counter.includes('Administrador'));
+    assert('browser prints cashier', counter.includes('Vendedor') && counter.includes('Administrador'));
     assert('browser prints item count', counter.includes('Artículos: 1'));
     assert('browser prints received and change', counter.includes('Recibido') && counter.includes('Cambio'));
   }

@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { Router, Request, Response } from 'express';
-import { getDatabase, generateOrderNumber, now, parseItemJson, parseRowJson, withTxn, verifyPin, getSettingValue, insertOrderItemAddons, attachEffectiveAddons, utcDayBounds, utcTodayDate } from '../db';
+import { getDatabase, generateOrderNumber, now, parseItemJson, parseRowJson, withTxn, verifyPin, getSettingValue, insertOrderItemAddons, attachEffectiveAddons, dayBoundsInTimezone, localDateInTimezone } from '../db';
 import {
   calculateConfiguredChargeTaxes,
   calculateItemTax,
@@ -191,6 +191,30 @@ function resolveItemAddons(
   return resolved;
 }
 
+const PAYMENT_STATUS_FILTERS = new Set(['unpaid', 'partial', 'paid', 'partially_refunded', 'refunded']);
+
+/** Sellers and payment methods that actually appear on sales, for the sales filters. */
+router.get('/filter-options', orderReadRateLimit, requireRole(...ROLE_ACCESS.sales), (_req: Request, res: Response) => {
+  try {
+    const db = getDatabase();
+    const sellers = db.prepare(`
+      SELECT u.id, u.name FROM users u
+      WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)
+      ORDER BY u.name COLLATE NOCASE
+    `).all();
+    const paymentMethods = (db.prepare(`
+      SELECT DISTINCT json_extract(p.value, '$.method') AS method
+      FROM bills b, json_each(CASE WHEN json_valid(b.payment_details) THEN b.payment_details ELSE '[]' END) p
+      WHERE json_extract(p.value, '$.method') IS NOT NULL
+      ORDER BY method COLLATE NOCASE
+    `).all() as { method: string }[]).map((row) => String(row.method));
+    res.json({ sellers, payment_methods: paymentMethods });
+  } catch (error) {
+    console.error("[API] Internal error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.get('/', orderReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
@@ -212,9 +236,10 @@ router.get('/', orderReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Req
       wheres.push('type = ?');
       params.push(req.query.type);
     }
-    // Filter by UTC day or date range across indexed created_at column.
+    // Business days follow the store timezone, not UTC.
+    const timezone = getSettingValue('timezone') || 'Asia/Kolkata';
     if (req.query.today && req.query.today !== '0' && req.query.today !== 'false') {
-      const [s, e] = utcDayBounds(utcTodayDate());
+      const [s, e] = dayBoundsInTimezone(localDateInTimezone(new Date(), timezone), timezone);
       wheres.push('created_at >= ? AND created_at < ?');
       params.push(s, e);
     } else {
@@ -222,12 +247,41 @@ router.get('/', orderReadRateLimit, requireRole(...ROLE_ACCESS.sales), (req: Req
       const endDate = typeof req.query.end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.end_date) ? req.query.end_date : null;
       if (startDate) {
         wheres.push('created_at >= ?');
-        params.push(utcDayBounds(startDate)[0]);
+        params.push(dayBoundsInTimezone(startDate, timezone)[0]);
       }
       if (endDate) {
         wheres.push('created_at < ?');
-        params.push(utcDayBounds(endDate)[1]);
+        params.push(dayBoundsInTimezone(endDate, timezone)[1]);
       }
+    }
+    const search = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 60) : '';
+    if (search) {
+      const like = `%${search.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+      wheres.push(`(
+        order_number LIKE ? ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM bills b WHERE b.order_id = orders.id AND b.bill_number LIKE ? ESCAPE '\\')
+        OR EXISTS (SELECT 1 FROM customers c WHERE c.id = orders.customer_id AND (c.name LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\'))
+        OR EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = orders.id AND oi.product_name LIKE ? ESCAPE '\\')
+      )`);
+      params.push(like, like, like, like, like);
+    }
+    if (typeof req.query.user_id === 'string' && req.query.user_id && user.role !== 'server') {
+      wheres.push('user_id = ?');
+      params.push(req.query.user_id);
+    }
+    if (typeof req.query.payment_status === 'string' && req.query.payment_status) {
+      const statuses = req.query.payment_status.split(',').filter((value) => PAYMENT_STATUS_FILTERS.has(value));
+      if (statuses.length > 0) {
+        wheres.push(`EXISTS (SELECT 1 FROM bills b WHERE b.order_id = orders.id AND b.payment_status IN (${statuses.map(() => '?').join(',')}))`);
+        params.push(...statuses);
+      }
+    }
+    if (typeof req.query.payment_method === 'string' && req.query.payment_method) {
+      wheres.push(`EXISTS (
+        SELECT 1 FROM bills b, json_each(CASE WHEN json_valid(b.payment_details) THEN b.payment_details ELSE '[]' END) p
+        WHERE b.order_id = orders.id AND json_extract(p.value, '$.method') = ?
+      )`);
+      params.push(req.query.payment_method.slice(0, 60));
     }
     if (req.query.table_id) {
       wheres.push('table_id = ?');

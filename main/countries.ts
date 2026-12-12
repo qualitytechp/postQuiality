@@ -189,7 +189,7 @@ const SUPPORTED: Record<string, Row> = {
   HT: { locale: 'fr-HT', currency: 'HTG', tz: 'America/Port-au-Prince' },
   BO: { locale: 'es-BO', currency: 'BOB', tz: 'America/La_Paz' },
   EC: { locale: 'es-EC', currency: 'USD', tz: 'America/Guayaquil' },
-  CO: { locale: 'es-CO', currency: 'COP', tz: 'America/Bogota' },
+  CO: { locale: 'es-CO', currency: 'COP', tz: 'America/Bogota', taxIdLabel: 'NIT' },
   PE: { locale: 'es-PE', currency: 'PEN', tz: 'America/Lima' },
   VE: { locale: 'es-VE', currency: 'VES', tz: 'America/Caracas' },
 
@@ -348,7 +348,7 @@ export function getCurrencyMinorUnitFactor(currency: string): number {
 // Centralized adapter for input/display conversions across currencies and display preferences.
 export const getCurrencyUnitAdapter = (
   currency: string,
-  countryCode?: string,
+  _countryCode?: string,
   prefs?: LocalePreferences,
 ): CurrencyUnitAdapter => {
   const { currencyDisplay, digits } = normalizePreferences(prefs);

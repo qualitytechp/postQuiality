@@ -206,7 +206,7 @@ function taxShape(s: Record<string, string>) {
 
 // ── Specific routes (must come BEFORE /:key wildcard) ─────────────────────
 
-router.get('/business', requireRole(...ROLE_ACCESS.allStaff), (req: Request, res: Response) => {
+router.get('/business', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const s = getAllSettings(getDatabase());
     res.json(businessShape(s));
@@ -295,7 +295,7 @@ router.put('/business', requireRole(...ROLE_ACCESS.ownerManager), (req: Request,
   }
 });
 
-router.get('/tax', requireRole(...ROLE_ACCESS.allStaff), (req: Request, res: Response) => {
+router.get('/tax', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const s = getAllSettings(getDatabase());
     res.json(taxShape(s));
@@ -343,7 +343,7 @@ router.put('/tax', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res:
   }
 });
 
-router.get('/loyalty', requireRole(...ROLE_ACCESS.allStaff), (req: Request, res: Response) => {
+router.get('/loyalty', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const s = getAllSettings(getDatabase());
     res.json({
@@ -386,7 +386,7 @@ router.put('/loyalty', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, 
 
 // ─── Discount settings ──────────────────────────────────────────────────────
 
-router.get('/discount', requireRole(...ROLE_ACCESS.allStaff), (req: Request, res: Response) => {
+router.get('/discount', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const s = getAllSettings(getDatabase());
     res.json({
@@ -507,7 +507,7 @@ function parseBoundedInt(value: unknown, min: number, max: number, fallback: num
   return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
 }
 
-router.get('/order-numbering', requireRole(...ROLE_ACCESS.allStaff), (req: Request, res: Response) => {
+router.get('/order-numbering', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const s = getAllSettings(getDatabase());
     res.json(orderNumberingShape(s));
@@ -591,7 +591,7 @@ const CLOUD_ACCOUNT_UNAVAILABLE_ERROR = 'Cloud account services are unavailable 
 
 // ─── Cloud Sync settings (must come BEFORE /:key wildcard) ──────────────────
 
-router.get('/cloud', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.get('/cloud', requireRole(...ROLE_ACCESS.ownerManager), (_req: Request, res: Response) => {
   try {
     res.json(cloudSync.getStatus());
   } catch (error: any) {
@@ -786,7 +786,7 @@ router.post('/cloud/delete-data/cancel', requireRole(...ROLE_ACCESS.owner), requ
 }));
 
 // Google Drive backups — owner only, off by default.
-router.get('/google-drive', requireRole(...ROLE_ACCESS.ownerManager), (req: Request, res: Response) => {
+router.get('/google-drive', requireRole(...ROLE_ACCESS.ownerManager), (_req: Request, res: Response) => {
   try {
     res.json(googleDrive.getStatus());
   } catch (error: any) {
@@ -878,7 +878,7 @@ function isAllowedWildcardKey(key: string): boolean {
   return ALLOWED_WILDCARD_KEYS.has(key) || /^tax_plugin_request:[A-Z]{2}$/.test(key);
 }
 
-router.get('/', requireRole(...ROLE_ACCESS.allStaff), (req: Request, res: Response) => {
+router.get('/', requireRole(...ROLE_ACCESS.allStaff), (_req: Request, res: Response) => {
   try {
     const s = getAllSettings(getDatabase());
     res.json({ settings: publicSettingsShape(s) });

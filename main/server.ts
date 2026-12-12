@@ -223,7 +223,7 @@ export function startServer(): Promise<void> {
 
       // Middleware to patch Windows-specific Next.js static export path nesting.
       if (process.platform === 'win32') {
-        app.use(staticRouteRateLimit(), (req: Request, res: Response, next: NextFunction) => {
+        app.use(staticRouteRateLimit(), (req: Request, _res: Response, next: NextFunction) => {
           if (req.path.includes('__next.')) {
             const originalPath = req.path;
             const rewritten = rewriteNextExportPath(originalPath);

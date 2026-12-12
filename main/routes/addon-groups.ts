@@ -141,7 +141,7 @@ function wouldBreakMinSelection(db: ReturnType<typeof getDatabase>, groupId: str
   return null;
 }
 
-router.get('/', addonGroupReadRateLimit, (req: Request, res: Response) => {
+router.get('/', addonGroupReadRateLimit, (_req: Request, res: Response) => {
   try {
     const db = getDatabase();
     const groups = db.prepare('SELECT * FROM addon_groups WHERE is_active = 1 ORDER BY sort_order, name').all();

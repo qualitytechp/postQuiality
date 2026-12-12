@@ -79,7 +79,7 @@ function resolveKotTimezone(timezone?: string): string | undefined {
   }
 }
 
-function resolveOrderType(type: unknown, language: Language, tr: (key: string) => string): string {
+function resolveOrderType(type: unknown, _language: Language, tr: (key: string) => string): string {
   const keys: Record<string, string> = {
     dine_in: 'pos.orderTypeDineIn',
     delivery: 'pos.orderTypeDelivery',

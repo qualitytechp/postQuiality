@@ -144,7 +144,7 @@ export function registerIpcHandlers(
   });
 
   // Database backup/restore
-  ipcMain.handle('backup-database', async (event, pin?: string) => {
+  ipcMain.handle('backup-database', async (_event, pin?: string) => {
     const auth = authorizeMasterPin(pin, 'ipc:backup');
     if (!auth.ok) return { success: false, error: auth.error };
 
@@ -176,7 +176,7 @@ export function registerIpcHandlers(
     }
   });
 
-  ipcMain.handle('restore-backup', async (event, pin?: string, presetBackupPath?: string) => {
+  ipcMain.handle('restore-backup', async (_event, pin?: string, presetBackupPath?: string) => {
     const auth = authorizeMasterPin(pin, 'ipc:restore');
     if (!auth.ok) return { success: false, error: auth.error };
 
@@ -278,7 +278,7 @@ export function registerIpcHandlers(
     });
   });
 
-  handle('db-apply-safe-fixes', async (event, findingIds?: string[]) => {
+  handle('db-apply-safe-fixes', async (_event, findingIds?: string[]) => {
     return withDatabaseRequest(async () => {
     try {
       return applySafeFixes(findingIds);
@@ -292,7 +292,7 @@ export function registerIpcHandlers(
     return { available: isMasterPinAvailable(), isSet: isMasterPinSet() };
   });
 
-  ipcMain.handle('db-initialize', async (event, { pin, confirmationPhrase }: { pin?: string; confirmationPhrase?: string }) => {
+  ipcMain.handle('db-initialize', async (_event, { pin, confirmationPhrase }: { pin?: string; confirmationPhrase?: string }) => {
     const auth = authorizeMasterPin(pin, 'ipc:initialize');
     if (!auth.ok) return { success: false, error: auth.error };
     if (confirmationPhrase !== 'INITIALIZE') {
@@ -365,7 +365,7 @@ export function registerIpcHandlers(
     });
   });
 
-  handle('set-setting', async (event, key: string, value: string) => {
+  handle('set-setting', async (_event, key: string, value: string) => {
     return withDatabaseRequest(async () => {
     try {
       if (typeof key !== 'string' || typeof value !== 'string' || value.length > 10_000) {
@@ -459,7 +459,7 @@ export function registerIpcHandlers(
   });
 
   // Reports a caught renderer-side exception via anonymous telemetry.
-  handle('report-renderer-error', async (event, report: unknown) => {
+  handle('report-renderer-error', async (_event, report: unknown) => {
     const r = report as { message?: unknown; stack?: unknown; digest?: unknown; route?: unknown } | null;
     const clamp = (value: unknown, max: number): string | undefined =>
       typeof value === 'string' ? value.slice(0, max) : undefined;
@@ -485,7 +485,7 @@ export function registerIpcHandlers(
     });
   });
 
-  handle('save-printer', async (event, printer: IpcPrinterInput) => {
+  handle('save-printer', async (_event, printer: IpcPrinterInput) => {
     return withDatabaseRequest(async () => {
     try {
       // Validate printer name — reject names with shell metacharacters (command injection defense)

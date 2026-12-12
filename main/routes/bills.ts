@@ -896,7 +896,7 @@ function allocateTaxSnapshotsWithTax(
         if (Array.isArray(sourceLine.components)) {
           let componentTotal = 0;
           let allComponentsAllocated = true;
-          sourceLine.components.forEach((sourceComponent: any, componentIndex: number) => {
+          sourceLine.components.forEach((_sourceComponent: any, componentIndex: number) => {
             const resultComponent = resultLine.components?.[componentIndex];
             const entry = entryByKey.get(`${snapshotIndex}:${lineIndex}:${componentIndex}`);
             if (!resultComponent || !entry) {

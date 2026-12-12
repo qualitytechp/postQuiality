@@ -136,7 +136,7 @@ export function startKdsServer(): Promise<void> {
           iat: decoded.iat,
         } satisfies KdsRequestUser;
         next();
-      } catch (error) {
+      } catch {
         return res.status(401).json({ error: 'Invalid token' });
       }
     };
@@ -252,7 +252,7 @@ export function startKdsServer(): Promise<void> {
           return res.status(404).json({ error: 'User not found' });
         }
         res.json({ user: row });
-      } catch (error: any) {
+      } catch {
         res.status(500).json({ error: 'Internal server error' });
       }
     });
@@ -394,7 +394,6 @@ export function startKdsServer(): Promise<void> {
         const kdsUser = (req as any).user as KdsRequestUser;
         const liveUser = db.prepare('SELECT role, category_ids, is_active FROM users WHERE id = ?').get(kdsUser.userId) as { role: string; category_ids: string | null; is_active: number } | undefined;
         if (!liveUser?.is_active) return res.status(403).json({ error: 'User account is not active' });
-        const categoryIds = categoryIdsForRole(liveUser.role, liveUser.category_ids);
         const stationIds = getUserKdsStationIds(db, kdsUser.userId);
         const stationAssignmentsConfigured = hasUserKdsStationAssignments(db, kdsUser.userId);
         if (!stationIds || stationAssignmentsConfigured === null) return res.status(403).json({ error: 'Could not load station permissions' });
@@ -515,7 +514,7 @@ export function startKdsServer(): Promise<void> {
 
       // Middleware to patch Windows-specific Next.js static export path nesting.
       if (process.platform === 'win32') {
-        app.use(staticRouteRateLimit(), (req: Request, res: Response, next: NextFunction) => {
+        app.use(staticRouteRateLimit(), (req: Request, _res: Response, next: NextFunction) => {
           if (req.path.includes('__next.')) {
             const originalPath = req.path;
             const rewritten = rewriteNextExportPath(originalPath);

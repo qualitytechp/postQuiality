@@ -974,7 +974,7 @@ export function buildDetailedReceiptBytes(
 export const buildReceiptBytes = buildClassicReceiptBytes;
 
 // Formatting helpers (shared)
-function padRowForLanguage(left: string, right: string, cols: number, language?: string, capabilities?: ThermalPrinterCapabilities): string {
+function padRowForLanguage(left: string, right: string, cols: number, _language?: string, capabilities?: ThermalPrinterCapabilities): string {
   const normalizedLeft = normalizeThermalText(left, capabilities);
   const normalizedRight = normalizeThermalText(right, capabilities);
   const gap = cols - normalizedLeft.length - normalizedRight.length;
@@ -983,7 +983,7 @@ function padRowForLanguage(left: string, right: string, cols: number, language?:
     : normalizedLeft.slice(0, cols - normalizedRight.length - 1) + ' ' + normalizedRight;
 }
 
-function truncateForLanguage(str: string, max: number, language?: string, capabilities?: ThermalPrinterCapabilities): string {
+function truncateForLanguage(str: string, max: number, _language?: string, capabilities?: ThermalPrinterCapabilities): string {
   const normalized = normalizeThermalText(str, capabilities);
   return normalized.length > max ? normalized.slice(0, max - 1) + '\u2026' : normalized;
 }

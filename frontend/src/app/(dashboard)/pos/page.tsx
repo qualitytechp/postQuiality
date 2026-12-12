@@ -1046,7 +1046,7 @@ export default function POSPage() {
   };
 
   // Add cart items directly to existing order
-  const handleAddCartToOrder = async (table: Table, order: Order) => {
+  const handleAddCartToOrder = async (_table: Table, order: Order) => {
     if (cart.items.length === 0) {
       toast.error(t('cartEmpty'));
       return;

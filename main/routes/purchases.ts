@@ -12,7 +12,6 @@ import { Router, Request, Response } from 'express';
 import { getDatabase, generateShortId, now, withTxn } from '../db';
 import { requireRole } from '../middleware/security';
 import { ROLE_ACCESS } from '../../shared/role-permissions';
-import { isModuleEnabled } from '../services/modules';
 import { createPurchase, payPurchase, updatePurchase, voidPurchase, PurchaseError } from '../services/purchases';
 import { businessToday, parseBusinessDateParam } from '../services/cartera';
 

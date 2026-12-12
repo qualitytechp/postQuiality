@@ -336,6 +336,13 @@ router.post('/:id/test', requireRole(...ROLE_ACCESS.ownerManager), asyncHandler(
 const printOnlyText = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
+/** Reprints carry no cashier, so the receipt names the staff member who rang up the order. */
+function sellerNameForOrder(db: ReturnType<typeof getDatabase>, order: { user_id?: string | null } | null | undefined): string {
+  if (!order?.user_id) return '';
+  const user = db.prepare('SELECT name FROM users WHERE id = ?').get(order.user_id) as { name?: string } | undefined;
+  return printOnlyText(user?.name, 40);
+}
+
 /** Print-only counter receipt extras; never persisted. */
 function receiptExtrasFromBody(body: any): Record<string, unknown> {
   const billedToName = printOnlyText(body?.billedTo?.name, 60);
@@ -357,7 +364,6 @@ router.post('/print-bill', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyn
     // Renderer's global "Arabic/Persian shaping" setting (#437). Only an
     // explicit boolean overrides the printer profile's declared capability.
     const arabicShapingOverride = typeof req.body?.arabicShaping === 'boolean' ? req.body.arabicShaping : undefined;
-    console.log('[Print Bill] Request received', { useUnicode, isReprint, preview });
     
     if (!billId && !orderId) {
       console.log('[Print Bill] Rejected: missing bill or order reference');
@@ -371,7 +377,6 @@ router.post('/print-bill', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyn
        ORDER BY is_default DESC, name
        LIMIT 1`,
     ).get() as { id?: unknown; name?: unknown; paper_width?: unknown } | undefined;
-    console.log('[Print Bill] Resolved printer:', printer ? { id: printer.id, name: printer.name } : undefined);
     
     if (!printer && preview === true) {
       printer = { id: 0, name: 'Default 80mm Preview', paper_width: '80mm' };
@@ -477,12 +482,14 @@ router.post('/print-bill', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyn
       show_customer_phone: settings.bill_show_customer_phone !== 'false',
       show_table_number: settings.bill_show_table_number !== 'false',
       footer_note: settings.bill_footer_message || '',
+      cashier_name: sellerNameForOrder(db, order),
+      show_item_count: req.body?.showItemCount !== false,
+      show_cash_change: req.body?.showCashChange !== false,
       ...receiptExtrasFromBody(req.body),
     };
     const billTemplate = settings.bill_template;
     // Resolves primary and optional secondary receipt languages from tenant policy.
     const receiptLanguages = resolveTenantReceiptLanguages(db);
-    console.log('[Print Bill] Preparing receipt', { template: billTemplate || 'classic' });
 
     if (preview === true) {
       // Previews and prints share the same document formatting pipeline.
@@ -499,7 +506,6 @@ router.post('/print-bill', requireRole(...ROLE_ACCESS.ownerManagerCashier), asyn
     }
 
     // Use existing printReceipt function with template support
-    console.log('[Print Bill] Calling printReceipt...');
     const result = await printReceiptDetailed(order, bill, business, billTemplate || 'classic', useUnicode, isReprint, getHttpRequestSignal(req), arabicShapingOverride, receiptLanguages.primary, receiptLanguages.additional);
     console.log('[Print Bill] Print completed', {
       ok: result.ok,

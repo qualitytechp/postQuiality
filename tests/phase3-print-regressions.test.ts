@@ -192,14 +192,14 @@ async function run(): Promise<void> {
 
   const shapedMetadataOrder = {
     ...order,
-    order_number: 'ORD-Café-001',
-    table: { name: 'Table Café' },
-    customer: { name: 'Customer Café' },
+    order_number: 'ORD-Кафе-001',
+    table: { name: 'Table Кафе' },
+    customer: { name: 'Customer Кафе' },
   };
   const shapedMetadataThermalText = escPosToText(formatKOT(
     shapedMetadataOrder,
     shapedMetadataOrder.items,
-    'Kitchen Café',
+    'Kitchen Кафе',
     42,
     false,
     'full',
@@ -216,7 +216,7 @@ async function run(): Promise<void> {
   const shapedMetadataWebUsbText = Buffer.from(frontend.kotEncoder.buildKotBytes(shapedMetadataOrder as any, {
     paperWidth: 58,
     language: 'en',
-    stationName: 'Kitchen Café',
+    stationName: 'Kitchen Кафе',
     locale: 'en-US',
     timezone: 'UTC',
     arabicShaping: true,
