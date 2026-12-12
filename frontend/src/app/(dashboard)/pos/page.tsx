@@ -26,6 +26,7 @@ import PaymentModal from '@/components/pos/PaymentModal';
 import PrepaidCheckoutModal, { type PrepaidPayment, type PrepaidDiscount } from '@/components/pos/PrepaidCheckoutModal';
 import { isCreditLimitError } from '@/components/pos/FiadoControls';
 import PosTopbar from '@/components/pos/PosTopbar';
+import QuickProductModal from '@/components/pos/QuickProductModal';
 import PostSalePrintModal from '@/components/pos/PostSalePrintModal';
 import type { BilledTo } from '@/lib/printer/print-document';
 import type { ReceiptOptions } from '@/lib/printer/receipt-encoder';
@@ -125,6 +126,7 @@ export default function POSPage() {
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [supportError, setSupportError] = useState<{ code: string; message: string; payload: Record<string, unknown> } | null>(null);
   const [sentTicketId, setSentTicketId] = useState<string | null>(null);
+  const [quickProductText, setQuickProductText] = useState<string | null>(null);
   const delivery = useSupportTicketStatus(sentTicketId);
   const diagnosticsPreview = useSupportDiagnosticsPreview(
     supportError ? String(supportError.payload.category || 'general') : null,
@@ -548,6 +550,7 @@ export default function POSPage() {
 
   const registerBlocking = registerRequired && registerOpen === false;
   const canOpenRegister = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManagerCashier);
+  const canCreateProducts = hasRole(currentTenant?.role, ROLE_ACCESS.ownerManagerCashier);
 
   const handleProductClick = (product: Product) => {
     // With nothing to choose — no add-ons, no weight, no notes — a dialog would
@@ -576,7 +579,7 @@ export default function POSPage() {
   // A modal already open means the scan (if one lands) isn't meant for the
   // product grid — e.g. it could be a barcode field inside that modal.
   const anyModalOpen = showTablePicker || !!addonProduct || !!editingCartItem || !!checkoutTable
-    || !!paymentBill || showCustomerPrompt || showPrepaidCheckout;
+    || !!paymentBill || showCustomerPrompt || showPrepaidCheckout || quickProductText !== null;
 
   useBarcodeScanner((code) => {
     setPostSale(null);
@@ -584,12 +587,22 @@ export default function POSPage() {
     if (scan) {
       if (scan.scaleBarcode) cart.addItem(scan.product, scan.quantity);
       else handleProductClick(scan.product);
+    } else if (canCreateProducts) {
+      setQuickProductText(code);
     } else {
       toast.error(t('barcodeNotFound', { code }));
     }
   }, !anyModalOpen);
 
+  const handleQuickProductCreated = (product: Product) => {
+    setProducts((current) => [...current, product]);
+    setQuickProductText(null);
+    setSearch('');
+    handleProductClick(product);
+  };
+
   const handlePlaceOrder = async () => {
+    const orderTabId = useCartStore.getState().activeTabId;
     if (cart.items.length === 0) {
       toast.error(t('cartEmpty'));
       return;
@@ -696,7 +709,7 @@ export default function POSPage() {
           console.error('Failed to clear held order after placing order', heldOrderError);
         }
       }
-      cart.clearCart();
+      cart.closeTab(orderTabId);
       setMobileCartOpen(false);
       await refreshTables();
 
@@ -721,6 +734,7 @@ export default function POSPage() {
 
   // Handle prepaid checkout - place order and pay in one step
   const handlePrepaidCheckout = async (payments: PrepaidPayment[], walletAmount: number, discount: PrepaidDiscount | null) => {
+    const orderTabId = useCartStore.getState().activeTabId;
     setShowPrepaidCheckout(false);
     setSubmitting(true);
     const orderItems = cart.items.map((item) => ({
@@ -923,7 +937,7 @@ export default function POSPage() {
           console.error('Failed to clear held order after payment', heldOrderError);
         }
       }
-      cart.clearCart();
+      cart.closeTab(orderTabId);
       clearPrepaidAttempt();
       setMobileCartOpen(false);
       await refreshTables();
@@ -1019,6 +1033,7 @@ export default function POSPage() {
   };
 
   const handleHoldTable = async (tableId: string) => {
+    const orderTabId = useCartStore.getState().activeTabId;
     if (cart.items.length === 0) {
       toast.error(t('cartEmpty'));
       return;
@@ -1026,7 +1041,7 @@ export default function POSPage() {
     const tableName = tables.find((t) => t.id === tableId)?.name || tableId;
     try {
       await heldOrders.holdOrder(tableId, cart.items, cart.customerId, cart.guestCount, cart.orderNotes);
-      cart.clearCart();
+      cart.closeTab(orderTabId);
       setShowTablePicker(false);
       toast.success(t('orderHeld', { tableName }));
       await refreshTables();
@@ -1047,6 +1062,7 @@ export default function POSPage() {
 
   // Add cart items directly to existing order
   const handleAddCartToOrder = async (_table: Table, order: Order) => {
+    const orderTabId = useCartStore.getState().activeTabId;
     if (cart.items.length === 0) {
       toast.error(t('cartEmpty'));
       return;
@@ -1087,7 +1103,7 @@ export default function POSPage() {
       const existingItemIds = new Set((order.items || []).map((item) => Number(item.id)));
       const appendedItems = (updatedOrder.items || []).filter((item) => !existingItemIds.has(Number(item.id)));
       await printKotIfEnabled(appendedItems.length > 0 ? { ...updatedOrder, items: appendedItems } : updatedOrder);
-      cart.clearCart();
+      cart.closeTab(orderTabId);
       setCheckoutTable(null);
       refreshTables();
     } catch {
@@ -1218,6 +1234,13 @@ export default function POSPage() {
             onProductClick={handleProductClick}
             sidebarOpen={leftSidebarOpen}
             searchInputRef={productSearchRef}
+            onCreateProduct={canCreateProducts ? setQuickProductText : undefined}
+          />
+          <QuickProductModal
+            initialText={quickProductText}
+            categories={categories}
+            onClose={() => setQuickProductText(null)}
+            onCreated={handleQuickProductCreated}
           />
         </div>
 

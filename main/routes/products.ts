@@ -909,10 +909,10 @@ router.post('/', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Request,
     // is informational only, a duplicate barcode would make scanning ambiguous.
     if (normalizedBarcode) {
       const clash = db.prepare(
-        'SELECT id FROM products WHERE barcode = ? AND deleted_at IS NULL'
-      ).get(normalizedBarcode);
+        'SELECT id, name FROM products WHERE barcode = ? AND deleted_at IS NULL'
+      ).get(normalizedBarcode) as { id: string; name: string } | undefined;
       if (clash) {
-        return res.status(400).json({ error: 'Another product already uses this barcode' });
+        return res.status(400).json({ error: 'Another product already uses this barcode', conflict_product: clash });
       }
     }
 
@@ -1018,10 +1018,10 @@ router.put('/:id', requireRole(...ROLE_ACCESS.ownerManagerCashier), (req: Reques
 
     if (normalizedBarcode) {
       const clash = db.prepare(
-        'SELECT id FROM products WHERE barcode = ? AND deleted_at IS NULL AND id != ?'
-      ).get(normalizedBarcode, req.params.id);
+        'SELECT id, name FROM products WHERE barcode = ? AND deleted_at IS NULL AND id != ?'
+      ).get(normalizedBarcode, req.params.id) as { id: string; name: string } | undefined;
       if (clash) {
-        return res.status(400).json({ error: 'Another product already uses this barcode' });
+        return res.status(400).json({ error: 'Another product already uses this barcode', conflict_product: clash });
       }
     }
 

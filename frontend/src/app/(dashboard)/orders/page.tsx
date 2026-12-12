@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';
-import { CreditCard, Trash2, RotateCcw, Clock, MessageCircle, Printer, XCircle, Lock, Percent, Banknote, Search, Plus, X, ChevronDown, ChevronRight, UserPlus, User, ShoppingBag, Send, Loader2, Ban, Download, Undo2 } from 'lucide-react';
+import { CreditCard, Trash2, RotateCcw, Clock, MessageCircle, Printer, XCircle, Lock, Percent, Banknote, Search, Plus, X, ChevronDown, ChevronRight, UserPlus, User, ShoppingBag, Send, Loader2, Ban, Download, Undo2, PencilLine } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PaymentModal from '@/components/pos/PaymentModal';
 import CreateCustomerModal from '@/components/pos/CreateCustomerModal';
@@ -47,6 +47,8 @@ import {
 import { preferChildScopedBill } from '@/lib/printer/tax-components';
 import { ROLE_ACCESS, hasRole } from '@shared/role-permissions';
 import RefundModal from '@/components/orders/RefundModal';
+import { correctionCartItems, type CorrectionLine } from '@/lib/sale-correction';
+import { MAX_ORDER_TABS } from '@/store/cart';
 import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
 
 type OrdersKey = keyof AppConfig['Messages']['orders'];
@@ -226,6 +228,7 @@ export default function OrdersPage() {
   // Consolidated cancel modal state
   const [cancelModal, setCancelModal] = useState<CancelModal | null>(null);
   const [refundOrder, setRefundOrder] = useState<Order | null>(null);
+  const [correctOrder, setCorrectOrder] = useState<Order | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<number | null>(null);
   const [convertingOrderId, setConvertingOrderId] = useState<number | null>(null);
 
@@ -525,11 +528,36 @@ export default function OrdersPage() {
     return tCommon('timeHoursMinutesAgo', { h: Math.floor(minutes / 60), m: minutes % 60 });
   };
 
+  const startCorrection = (order: Order) => {
+    // The returned sale must land in a free POS tab, never on top of an order in progress.
+    if (cartStore.items.length > 0 && cartStore.tabs.length >= MAX_ORDER_TABS) {
+      toast.error(tOrders('correctNoFreeTab', { max: MAX_ORDER_TABS }));
+      return;
+    }
+    setCorrectOrder(order);
+  };
+
+  const handleCorrected = async (order: Order, lines: CorrectionLine[]) => {
+    const productIds = [...new Set(lines.map(({ item }) => String(item.product_id)))];
+    const fetched = await Promise.all(productIds.map((id) => api.get(`/products/${id}`)
+      .then((res) => res.data.product as Product)
+      .catch(() => null)));
+    const products = new Map(fetched.filter((p): p is Product => !!p).map((p) => [String(p.id), p]));
+    const { items, missing } = correctionCartItems(lines, products);
+
+    if (cartStore.items.length > 0) cartStore.newTab();
+    cartStore.loadItems(items, null, order.customer_id ?? null, order.guest_count || 1, order.special_instructions || '');
+    if (order.customer) cartStore.setCustomer(order.customer);
+    cartStore.setOrderType(order.type === 'dine_in' || order.type === 'delivery' ? order.type : 'takeaway');
+    if (missing.length > 0) toast.error(tOrders('correctMissingProducts', { names: missing.join(', ') }), { duration: 8000 });
+    router.push('/pos');
+  };
+
   const handleCreateNewOrderForCustomer = async (order: Order) => {
     if (!order.customer) return;
 
-    // Check for active POS cart items to avoid accidental loss of progress
-    if (cartStore.items.length > 0) {
+    // An order in progress moves aside to its own tab; only at the tab limit would it be lost.
+    if (cartStore.items.length > 0 && !cartStore.newTab()) {
       const proceed = await confirm(
         tOrders('cartClearConfirm')
       );
@@ -1559,6 +1587,17 @@ export default function OrdersPage() {
                         {tOrders('refund')}
                       </Button>
                     )}
+                    {isOwnerOrManager && order.bill && REFUNDABLE_PAYMENT_STATUSES.includes(order.bill.payment_status) && (
+                      <Button
+                        variant="outline"
+                        onClick={() => startCorrection(order)}
+                        size="sm"
+                        className="flex-1 justify-center border-violet-300 text-violet-600 hover:bg-violet-50 hover:text-violet-700"
+                      >
+                        <PencilLine size={14} className="me-1.5" />
+                        {tOrders('correctSale')}
+                      </Button>
+                    )}
                     {!['completed', 'cancelled'].includes(order.status) && (
                       <Button
                         variant="outline"
@@ -1596,6 +1635,15 @@ export default function OrdersPage() {
 
       {refundOrder && (
         <RefundModal order={refundOrder} onClose={() => setRefundOrder(null)} onRefunded={fetchOrders} />
+      )}
+      {correctOrder && (
+        <RefundModal
+          order={correctOrder}
+          mode="correct"
+          onClose={() => setCorrectOrder(null)}
+          onRefunded={fetchOrders}
+          onCorrected={handleCorrected}
+        />
       )}
 
       {/* Payment Modal */}

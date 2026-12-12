@@ -5,7 +5,57 @@ import { isWeighedProduct } from '@/lib/weight-input';
 
 export { generateCartItemId, normalizeCartItems } from '@/lib/cart-identity';
 
+export const MAX_ORDER_TABS = 8;
+
+type OrderFields = Pick<CartState,
+  'items' | 'orderType' | 'tableId' | 'heldOrderId' | 'customerId' | 'customer' | 'guestCount'
+  | 'deliveryAddress' | 'onlinePlatform' | 'externalOrderId' | 'orderNotes'>;
+
+/** A parallel order the cashier can switch to. The active tab's live data sits in the top-level fields. */
+export interface OrderTab {
+  id: string;
+  number: number;
+  order: OrderFields;
+}
+
+const EMPTY_ORDER: OrderFields = {
+  items: [],
+  orderType: 'dine_in',
+  tableId: null,
+  heldOrderId: null,
+  customerId: null,
+  customer: null,
+  guestCount: 1,
+  deliveryAddress: '',
+  onlinePlatform: '',
+  externalOrderId: '',
+  orderNotes: '',
+};
+
+let tabSequence = 0;
+const newTabId = () => `tab-${Date.now().toString(36)}-${++tabSequence}`;
+const FIRST_TAB_ID = newTabId();
+
+function currentOrder(state: CartState): OrderFields {
+  const { items, orderType, tableId, heldOrderId, customerId, customer, guestCount, deliveryAddress, onlinePlatform, externalOrderId, orderNotes } = state;
+  return { items, orderType, tableId, heldOrderId, customerId, customer, guestCount, deliveryAddress, onlinePlatform, externalOrderId, orderNotes };
+}
+
+function lowestFreeNumber(tabs: OrderTab[]): number {
+  const used = new Set(tabs.map((tab) => tab.number));
+  let number = 1;
+  while (used.has(number)) number++;
+  return number;
+}
+
 interface CartState {
+  tabs: OrderTab[];
+  activeTabId: string;
+  /** Opens an empty order and switches to it, keeping the current one intact. Returns false at the tab limit. */
+  newTab: () => boolean;
+  switchTab: (tabId: string) => void;
+  closeTab: (tabId: string) => void;
+
   items: CartItem[];
   orderType: 'dine_in' | 'takeaway' | 'delivery' | 'online';
   tableId: string | null;
@@ -39,17 +89,43 @@ interface CartState {
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
-  items: [],
-  orderType: 'dine_in',
-  tableId: null,
-  heldOrderId: null,
-  customerId: null,
-  customer: null,
-  guestCount: 1,
-  deliveryAddress: '',
-  onlinePlatform: '',
-  externalOrderId: '',
-  orderNotes: '',
+  ...EMPTY_ORDER,
+  tabs: [{ id: FIRST_TAB_ID, number: 1, order: EMPTY_ORDER }],
+  activeTabId: FIRST_TAB_ID,
+
+  newTab: () => {
+    const state = get();
+    if (state.tabs.length >= MAX_ORDER_TABS) return false;
+    const tab: OrderTab = { id: newTabId(), number: lowestFreeNumber(state.tabs), order: EMPTY_ORDER };
+    const tabs = state.tabs.map((t) => (t.id === state.activeTabId ? { ...t, order: currentOrder(state) } : t));
+    set({ ...EMPTY_ORDER, tabs: [...tabs, tab], activeTabId: tab.id });
+    return true;
+  },
+
+  switchTab: (tabId) => {
+    const state = get();
+    const target = state.tabs.find((t) => t.id === tabId);
+    if (!target || tabId === state.activeTabId) return;
+    const tabs = state.tabs.map((t) => (t.id === state.activeTabId ? { ...t, order: currentOrder(state) } : t));
+    set({ ...target.order, tabs, activeTabId: tabId });
+  },
+
+  closeTab: (tabId) => {
+    const state = get();
+    const index = state.tabs.findIndex((t) => t.id === tabId);
+    if (index === -1) return;
+    if (state.tabs.length === 1) {
+      set({ ...EMPTY_ORDER });
+      return;
+    }
+    const tabs = state.tabs.filter((t) => t.id !== tabId);
+    if (tabId !== state.activeTabId) {
+      set({ tabs });
+      return;
+    }
+    const next = tabs[Math.min(index, tabs.length - 1)];
+    set({ ...next.order, tabs, activeTabId: next.id });
+  },
 
   addItem: (product, quantity = 1, addons = [], specialInstructions = '') => {
     const items = get().items;
@@ -118,7 +194,7 @@ export const useCartStore = create<CartState>((set, get) => ({
   },
 
   clearCart: () => {
-    set({ items: [], tableId: null, heldOrderId: null, customerId: null, customer: null, guestCount: 1, orderType: 'dine_in', deliveryAddress: '', onlinePlatform: '', externalOrderId: '', orderNotes: '' });
+    set({ ...EMPTY_ORDER });
   },
 
   loadItems: (items, tableId, customerId, guestCount, orderNotes, heldOrderId) => {

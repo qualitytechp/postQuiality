@@ -2,6 +2,7 @@
 
 import PrinterStatus from './PrinterStatus';
 import CustomerSearch from './CustomerSearch';
+import OrderTabs from './OrderTabs';
 import { useCartStore } from '@/store/cart';
 import { usePosSettingsStore } from '@/store/pos-settings';
 import { LayoutGrid, Maximize2, Minimize2 } from 'lucide-react';
@@ -27,8 +28,13 @@ export default function PosTopbar({ tables, onShowTablePicker, fullscreen, onTog
   return (
     <div className="flex items-center gap-3 border-b bg-card shrink-0 px-4 py-2.5">
       {/* A counter store only needs a customer to leave something owing, and the checkout asks for one then. */}
-      <div className="flex-1 min-w-0">
-        {isRestaurant && <CustomerSearch inputRef={customerInputRef} />}
+      <div className="flex flex-1 min-w-0 items-center gap-3">
+        <OrderTabs />
+        {isRestaurant && (
+          <div className="flex-1 min-w-0">
+            <CustomerSearch inputRef={customerInputRef} />
+          </div>
+        )}
       </div>
 
       {/* Select Table — between customer search and printer */}

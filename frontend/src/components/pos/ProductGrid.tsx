@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { PackagePlus, Search, SlidersHorizontal } from 'lucide-react';
 import type { Category, Product } from '@/lib/types';
 import { useCartStore } from '@/store/cart';
 import { usePosSettingsStore } from '@/store/pos-settings';
@@ -64,12 +64,14 @@ interface Props {
   showStockBadges?: boolean;
   /** Add-ons belong to a sale, never to a purchase. */
   showAddonHint?: boolean;
+  /** Offered when a search or typed barcode matches nothing; left unset, no create option shows. */
+  onCreateProduct?: (text: string) => void;
 }
 
 export default function ProductGrid({
   categories, products, selectedCategory, setSelectedCategory,
   search, setSearch, onProductClick, sidebarOpen = true, searchInputRef,
-  priceField = 'price', quantities, showStockBadges = true, showAddonHint = true,
+  priceField = 'price', quantities, showStockBadges = true, showAddonHint = true, onCreateProduct,
 }: Props) {
   const cart = useCartStore();
   const { showProductImages } = usePosSettingsStore();
@@ -122,6 +124,8 @@ export default function ProductGrid({
                 if (match.scaleBarcode && priceField === 'price') cart.addItem(match.product, match.quantity);
                 else onProductClick(match.product);
                 setSearch('');
+              } else if (onCreateProduct && filtered.length === 0) {
+                onCreateProduct(trimmed);
               }
             }}
             placeholder={t('searchOrScan')}
@@ -283,6 +287,19 @@ export default function ProductGrid({
             );
           })}
         </div>
+        {onCreateProduct && query && filtered.length === 0 && (
+          <div className="flex flex-col items-center gap-3 py-12 text-center">
+            <p className="text-sm text-muted-foreground">{t('noProductMatches', { text: search.trim() })}</p>
+            <button
+              type="button"
+              onClick={() => onCreateProduct(search.trim())}
+              className="touch-target gap-2 rounded-xl bg-brand px-5 font-medium text-white transition-colors hover:bg-brand/90"
+            >
+              <PackagePlus size={18} />
+              {t('createProductFromSearch')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

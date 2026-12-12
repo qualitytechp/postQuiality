@@ -76,6 +76,8 @@ async function main() {
       });
       assertEqual(res.status, 400, 'B: duplicate barcode rejected with 400');
       assert(!!res.data.error, 'B: error message present');
+      assertEqual(res.data.conflict_product?.id, createdId, 'B: response names the product that owns the barcode');
+      assert(typeof res.data.conflict_product?.name === 'string' && res.data.conflict_product.name.length > 0, 'B: conflicting product name present');
     }
 
     console.log('\n─── Scenario B2: duplicate barcode is rejected after trimming ───');
@@ -152,6 +154,7 @@ async function main() {
         headers: authHeader,
       });
       assertEqual(clash.status, 400, 'F: stealing another product\'s barcode is rejected');
+      assertEqual(clash.data.conflict_product?.id, createdId, 'F: update clash names the owning product');
     }
 
     console.log('\n─── Scenario G: barcode normalization preserves leading zeroes ───');

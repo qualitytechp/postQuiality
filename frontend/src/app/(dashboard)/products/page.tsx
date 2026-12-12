@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import api from '@/lib/api';
 import { useAuthStore } from '@/store/auth';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { parseDbTimestamp } from '@/lib/utils';
 import ImageUploader from '@/components/products/ImageUploader';
 import { getCurrencySymbol, getCountryByCode, getCurrencyUnitAdapter, getCurrencyMinorUnitFactor } from '@/lib/countries';
 import { roundCurrencyValue } from '@/lib/currency-input';
+import { isValidPriceInput, productErrorMessage } from '@/lib/product-errors';
 import { useFormatCurrency } from '@/hooks/useFormatCurrency';
 import { useFormatDate } from '@/hooks/useFormatDate';
 import { useConfirm } from '@/hooks/use-confirm';
@@ -96,6 +97,8 @@ const CATEGORY_COLORS: { key: string; labelKey: ProductsKey; bg: string; text: s
   { key: 'rose', labelKey: 'colorRose', bg: 'bg-rose-100', text: 'text-rose-700' },
 ];
 
+const PRODUCTS_PAGE_SIZE = 100;
+
 type TabType = 'products' | 'categories' | 'addons';
 
 function taxCategoryOptionLabel(tc: { label: string; rate_percent?: number | null }): string {
@@ -163,6 +166,7 @@ export default function ProductsPage() {
   const [comboAvailable, setComboAvailable] = useState<number | null>(null);
   const [comboComponentCost, setComboComponentCost] = useState<number | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [productLimit, setProductLimit] = useState({ filterKey: '', count: PRODUCTS_PAGE_SIZE });
   const [hiddenColumns, setHiddenColumns] = useState<string[]>(() => {
     if (typeof window === 'undefined') return [];
     try {
@@ -465,8 +469,25 @@ export default function ProductsPage() {
     });
   };
 
+  const showProductError = (error: unknown) => {
+    const { key, values } = productErrorMessage(error);
+    toast.error(t(key, values));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.name.trim()) {
+      toast.error(t('errorNameRequired'));
+      return;
+    }
+    if (!isValidPriceInput(String(form.price))) {
+      toast.error(t('errorInvalidPrice'));
+      return;
+    }
+    if (String(form.cost_price).trim() !== '' && !isValidPriceInput(String(form.cost_price))) {
+      toast.error(t('errorInvalidCost'));
+      return;
+    }
     if (loyaltyEnabled && form.cb_percent !== '') {
       const parsed = Number(form.cb_percent);
       if (isNaN(parsed) || parsed < 0 || parsed > 100) {
@@ -520,15 +541,14 @@ export default function ProductsPage() {
         try {
           await saveComponents(productId);
         } catch (error: unknown) {
-          const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
-          toast.error(message || t('failedToSave'));
+          showProductError(error);
         }
       }
       resetForm();
       setComboLines([]);
       fetchData();
-    } catch {
-      toast.error(t('failedToSave'));
+    } catch (error: unknown) {
+      showProductError(error);
     }
   };
 
@@ -675,6 +695,25 @@ export default function ProductsPage() {
   const updateAddonItem = (idx: number, field: string, value: string | number) => setAddonList((prev) => prev.map((a, i) => i === idx ? { ...a, [field]: value } : a));
   const removeAddonItem = (idx: number) => setAddonList((prev) => prev.filter((_, i) => i !== idx));
 
+  const normalizedProductSearch = productSearch.trim().toLowerCase();
+  const filteredProducts = useMemo(() => {
+    const categoryNames = new Map(categories.map((c) => [String(c.id), c.name]));
+    return products.filter((product) => {
+      if (categoryFilter && String(product.category_id) !== categoryFilter) return false;
+      if (!normalizedProductSearch) return true;
+      const categoryName = categoryNames.get(String(product.category_id)) || '';
+      return [product.name, product.sku, product.barcode, categoryName]
+        .some((field) => field?.toLowerCase().includes(normalizedProductSearch));
+    });
+  }, [products, categories, categoryFilter, normalizedProductSearch]);
+  // Rendering thousands of rows makes every keystroke in the product form lag.
+  const productFilterKey = `${categoryFilter}|${normalizedProductSearch}`;
+  const visibleProductCount = productLimit.filterKey === productFilterKey ? productLimit.count : PRODUCTS_PAGE_SIZE;
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, visibleProductCount),
+    [filteredProducts, visibleProductCount],
+  );
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -682,15 +721,6 @@ export default function ProductsPage() {
       </div>
     );
   }
-
-  const normalizedProductSearch = productSearch.trim().toLowerCase();
-  const filteredProducts = products.filter((product) => {
-    if (categoryFilter && String(product.category_id) !== categoryFilter) return false;
-    if (!normalizedProductSearch) return true;
-    const categoryName = categories.find((c) => String(c.id) === String(product.category_id))?.name || '';
-    return [product.name, product.sku, product.barcode, categoryName]
-      .some((field) => field?.toLowerCase().includes(normalizedProductSearch));
-  });
 
   return (
     <div>
@@ -841,7 +871,7 @@ export default function ProductsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {filteredProducts.map((product) => {
+            {visibleProducts.map((product) => {
               const parentCat = categories.find((c) => String(c.id) === String(product.category_id || product.category?.id));
               const isCategoryInactive = Boolean(parentCat && !parentCat.is_active);
               const matchedTaxCategory = taxCategories.find((tc) => tc.id === product.tax_category_id);
@@ -1004,6 +1034,13 @@ export default function ProductsPage() {
         )}
         {products.length > 0 && filteredProducts.length === 0 && (
           <p className="text-center text-muted-foreground py-12">{t('noSearchResults')}</p>
+        )}
+        {visibleProducts.length < filteredProducts.length && (
+          <div className="flex justify-center p-4 border-t border-border">
+            <Button variant="outline" onClick={() => setProductLimit({ filterKey: productFilterKey, count: visibleProductCount + PRODUCTS_PAGE_SIZE })}>
+              {t('showMore', { shown: visibleProducts.length, total: filteredProducts.length })}
+            </Button>
+          </div>
         )}
       </div>
 
