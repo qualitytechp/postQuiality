@@ -178,8 +178,8 @@ function LoginContent() {
           <CardContent className="pt-6">
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">{t('email')}</Label>
-                <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('emailPlaceholder')} dir="ltr" required />
+                <Label htmlFor="email">{t('emailOrName')}</Label>
+                <Input id="email" type="text" autoComplete="username" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('emailOrNamePlaceholder')} required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">{t('password')}</Label>

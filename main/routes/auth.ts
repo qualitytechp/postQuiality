@@ -112,6 +112,17 @@ function normalizeEmail(email: unknown): string {
   return String(email || '').trim().toLowerCase();
 }
 
+function normalizeName(name: unknown): string {
+  return String(name || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+}
+
+function findActiveUsersByName(db: ReturnType<typeof getDatabase>, identifier: string): any[] {
+  const wanted = normalizeName(identifier);
+  if (!wanted) return [];
+  const users = db.prepare('SELECT * FROM users WHERE is_active = 1').all() as any[];
+  return users.filter((candidate) => normalizeName(candidate.name) === wanted);
+}
+
 export function parseCategoryIds(value: unknown): string[] {
   if (typeof value !== 'string' || value.length === 0) return [];
   try {
@@ -502,21 +513,33 @@ router.post('/login', authRateLimit(), asyncHandler(async (req: Request, res: Re
       return res.status(429).json({ error: `Too many failed attempts. Try again in ${rateLimit.waitMinutes} minutes.` });
     }
 
-    const email = normalizeEmail(req.body?.email);
+    const identifier = normalizeEmail(req.body?.email);
     const { password, rememberMe } = req.body || {};
 
-    if (!email || !password) {
+    if (!identifier || !password) {
       return res.status(400).json({ error: 'Email and password required' });
     }
 
     const db = getDatabase();
-    const user = db.prepare('SELECT * FROM users WHERE email = ? AND is_active = 1').get(email) as any;
-    let passwordMatches = false;
-    if (user) {
+    const comparePassword = async (candidate: any): Promise<boolean> => {
       try {
-        passwordMatches = await bcrypt.compare(password, user.password);
+        return await bcrypt.compare(password, candidate.password);
       } catch {
-        passwordMatches = false;
+        return false;
+      }
+    };
+    let user = db.prepare('SELECT * FROM users WHERE email = ? AND is_active = 1').get(identifier) as any;
+    let passwordMatches = user ? await comparePassword(user) : false;
+    if (!user) {
+      const sameName = findActiveUsersByName(db, identifier);
+      const matching = [];
+      for (const candidate of sameName) {
+        if (await comparePassword(candidate)) matching.push(candidate);
+      }
+      // Names are not unique: only log in when the password singles out one user.
+      if (matching.length === 1) {
+        user = matching[0];
+        passwordMatches = true;
       }
     }
 
