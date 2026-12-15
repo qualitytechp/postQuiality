@@ -174,10 +174,10 @@ async function main() {
       const owed = await api(baseUrl, '/api/receivables', { headers: owner });
       const row = owed.data.receivables.find((r: any) => r.bill_id === bill.data.bill.id);
       assert(!!row, 'it appears in the receivables list');
-      assertClose(row?.balance, 3375, 'for the full amount');
+      assertClose(row?.balance, 3400, 'for the full amount, rounded to the nearest $50 coin');
       const abono = await api(baseUrl, `/api/bills/${bill.data.bill.id}/payment`, { method: 'POST', headers: cashier, body: { method: 'cash', amount: '1375' } });
       assertEqual(abono.status, 200, 'a partial payment is accepted');
-      assertClose(Number(abono.data.bill.balance), 2000, 'leaving $2.000 owed');
+      assertClose(Number(abono.data.bill.balance), 2025, 'leaving $2.025 owed');
     }
 
     // Register windows have one-second resolution; step past the last payment.

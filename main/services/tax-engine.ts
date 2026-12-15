@@ -143,7 +143,15 @@ function roundIncrement(value: Decimal, incrementValue: string, method: Rounding
   return value.div(increment).toDecimalPlaces(0, ROUNDING[method]).mul(increment);
 }
 
+// Smallest coin in circulation, for currencies whose cash totals cannot reach the ISO minor unit.
+const CASH_ROUNDING_INCREMENTS: Readonly<Record<string, string>> = {
+  COP: '50',
+};
+
 function resolvePayableIncrement(pack: CountryPack, currency?: string): string {
+  if (currency !== undefined && pack.currency === 'XXX' && CASH_ROUNDING_INCREMENTS[currency]) {
+    return CASH_ROUNDING_INCREMENTS[currency];
+  }
   const configuredIncrement = new TaxDecimal(pack.payableRounding.increment);
   const configuredDecimals = configuredIncrement.decimalPlaces() ?? 0;
   if (

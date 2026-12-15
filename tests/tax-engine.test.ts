@@ -313,6 +313,25 @@ test('applyPayableRounding (#170): fractional totals are not force-rounded to a 
   assert.equal(dustyResult.adjustment, 0);
 });
 
+test('applyPayableRounding: COP on the generic pack rounds to the nearest 50-peso coin', () => {
+  const genericPack = { ...packWith([], {}, { increment: '0.01', method: 'half_up' }), currency: 'XXX' };
+  const cases: Array<[number, number]> = [
+    [12520, 12500],
+    [12525, 12550],
+    [12530, 12550],
+    [12570, 12550],
+    [12580, 12600],
+    [12550, 12550],
+    [20, 0],
+  ];
+  for (const [exact, expected] of cases) {
+    const result = applyPayableRounding(exact, genericPack, 'COP');
+    assert.equal(result.total, expected, `${exact} -> ${expected}`);
+    assert.equal(result.adjustment, expected - exact);
+  }
+  assert.equal(applyPayableRounding(12.47, genericPack, 'USD').total, 12.47);
+});
+
 test('dual-rate and flat-rate packs reproduce current fixed behavior as data', () => {
   const intra = TaxEngine.calculate({
     pack: dualRatePack,

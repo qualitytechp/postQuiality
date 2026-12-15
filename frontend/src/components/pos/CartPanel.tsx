@@ -16,6 +16,7 @@ import { useFormatCurrency } from '@/hooks/useFormatCurrency';
 import { clampWeightPrecision, formatWeight, isWeighedProduct } from '@/lib/weight-input';
 import { useConfirm } from '@/hooks/use-confirm';
 import { useBusinessFeatures } from '@/hooks/useBusinessFeatures';
+import { useTaxPreview } from '@/hooks/use-tax-preview';
 
 interface Props {
   tables: Table[];
@@ -53,6 +54,9 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
   // por adelantado, este botón abre el cobro ahí mismo en vez de mandar el
   // pedido a cocina para pagar después.
   const collectsPaymentNow = billingType === 'prepaid';
+  const { tax, loading: totalLoading } = useTaxPreview(cart.items, cart.customerId);
+  const cartTotal = tax ? tax.total : cart.subtotal();
+  const newestFirst = [...cart.items].reverse();
 
   const handleHold = async () => {
     if (!cart.tableId) {
@@ -159,6 +163,14 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
         )}
       </div>}
 
+      <div className="flex items-end justify-between gap-3 px-3 py-2 border-b border-border dark:border-border">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('total')}</p>
+          <p className="text-xs text-muted-foreground">{t('itemCount', { count: cart.itemCount() })}</p>
+        </div>
+        <span className={`text-3xl font-black tabular-nums text-foreground transition-opacity ${totalLoading ? 'opacity-60' : ''}`}>{fmt(cartTotal)}</span>
+      </div>
+
       {/* Cart Items — cabecera y pie ceden relleno para que la comanda, lo
           único que crece con el pedido, se lleve el alto libre. */}
       <div className={isDrawer ? 'overflow-y-auto p-3 max-h-[40vh]' : 'flex-1 overflow-y-auto p-3'}>
@@ -184,7 +196,7 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
           </div>
         ) : (
           <div className="divide-y divide-border/60">
-            {cart.items.map((item) => {
+            {newestFirst.map((item) => {
               const addonTotal = (item.addons || []).reduce(
                 (sum, a) => sum + (Number(a.price) || 0) * (Number(a.quantity) || 1), 0,
               );
@@ -286,13 +298,6 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
             <p className="text-xs text-gray-400 text-end mt-0.5">{cart.orderNotes.length}/200</p>
           </div>
         )}
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('subtotal')}</p>
-            <p className="text-xs text-muted-foreground">{t('itemCount', { count: cart.itemCount() })}</p>
-          </div>
-          <span className="text-3xl font-black tabular-nums text-foreground">{fmt(cart.subtotal())}</span>
-        </div>
         <div className="flex gap-2">
           {cart.items.length > 0 && (
             <Button variant="outline" onClick={handleClear} className="h-14 px-4" title={t('clearCart')} aria-label={t('clearCart')}>
@@ -313,7 +318,7 @@ export default function CartPanel({ tables, submitting, onPlaceOrder, onEditItem
             {submitting
               ? t('placing')
               : collectsPaymentNow
-                ? cart.items.length > 0 ? `${t('pay')} · ${fmt(cart.subtotal())}` : t('pay')
+                ? cart.items.length > 0 ? `${t('pay')} · ${fmt(cartTotal)}` : t('pay')
                 : t('placeOrderButton')}
           </Button>
         </div>
